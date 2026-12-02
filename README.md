@@ -1,0 +1,1 @@
+# estudio_triviasV1.0
