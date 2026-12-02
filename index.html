@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estudio de Trivias</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1220;--card:#1a1f35;--line:#2b3252;--text:#eef1ff;--muted:#9aa3c7;--accent:#7c5cff;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{position:sticky;top:0;z-index:5;background:#0b0e1a;border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0;padding:12px 14px 6px}
+nav{display:flex;overflow-x:auto;gap:6px;padding:0 10px 10px}
+nav button{flex:0 0 auto;background:none;border:1px solid var(--line);color:var(--muted);padding:8px 12px;border-radius:999px;font-size:14px;cursor:pointer}
+nav button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#ffffff22;font-size:12px;margin-left:4px;text-align:center}
+main{max-width:860px;margin:0 auto;padding:14px}
+main>section{display:none}main>section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;background:#0f1428;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px;font-size:15px;font-family:inherit}
+input[type=color]{padding:2px;height:42px}
+input[type=checkbox]{width:auto;margin-right:6px}
+textarea{min-height:70px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+button.b{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:600;cursor:pointer}
+button.b.sec{background:#2b3252}button.b.ok{background:#16a34a}button.b.bad{background:#b91c1c}
+button.b:disabled{opacity:.5;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#ffffff14;margin:0 4px 4px 0}
+.pill.alta{background:#22c55e44}.pill.media{background:#f59e0b44}.pill.baja,.pill.REVISAR{background:#ef444466}
+.q{font-weight:700;font-size:16px;margin:6px 0}
+.gancho{font-size:13px;color:var(--warn)}
+.opt{font-size:14px;padding:3px 0;color:var(--muted)}.opt.c{color:#4ade80;font-weight:700}
+.small{font-size:13px;color:var(--muted)}
+.ia{font-size:13px;color:#fca5a5;margin-top:6px}
+.log{font-family:ui-monospace,Menlo,monospace;font-size:12px;white-space:pre-wrap;color:var(--muted);max-height:200px;overflow:auto;margin-top:10px}
+video{width:100%;max-width:280px;border-radius:12px;background:#000;display:block}
+canvas.lienzo{width:100%;max-width:270px;aspect-ratio:9/16;border-radius:12px;background:#000;display:block;margin:10px auto}
+.vgrid{display:grid;grid-template-columns:minmax(0,280px) 1fr;gap:14px;align-items:start}
+@media (max-width:600px){.vgrid{grid-template-columns:1fr}.row3{grid-template-columns:1fr 1fr}}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}td input{padding:6px;font-size:13px;min-width:64px}
+.vacio{color:var(--muted);text-align:center;padding:24px}
+pre.code{background:#0b0e1a;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;overflow:auto;white-space:pre;max-height:260px}
+h2{font-size:18px;margin:4px 0 10px}h3{font-size:15px;margin:0 0 8px}
+.meter{height:8px;background:#ffffff14;border-radius:4px;overflow:hidden;margin-top:6px}.meter div{height:100%;background:var(--accent)}
+.aviso{background:#f59e0b22;border:1px solid #f59e0b55;border-radius:10px;padding:10px;font-size:13px;margin-top:10px}
+details summary{cursor:pointer;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 Estudio de Trivias</h1>
+  <nav>
+    <button data-tab="generar" class="on">1 · Generar</button>
+    <button data-tab="textos">2 · Textos <span class="badge" id="bTextos">0</span></button>
+    <button data-tab="videos">3 · Videos <span class="badge" id="bVideos">0</span></button>
+    <button data-tab="publicar">4 · Publicar <span class="badge" id="bPublicar">0</span></button>
+    <button data-tab="metricas">5 · Métricas</button>
+    <button data-tab="ajustes">⚙️ Ajustes</button>
+  </nav>
+</header>
+
+<main>
+<!-- ============ GENERAR ============ -->
+<section id="tab-generar" class="on">
+  <div class="card">
+    <h2>Nuevo lote de preguntas</h2>
+    <label>Tema</label>
+    <input id="gTema" placeholder="Ej. Historia de México, fútbol, ciencia, películas de los 90">
+    <div class="row">
+      <div><label>Formato</label>
+        <select id="gFormato">
+          <option>cuenta regresiva</option>
+          <option>verdadero o falso</option>
+          <option>adivina con emojis</option>
+          <option>niveles de dificultad</option>
+        </select></div>
+      <div><label>Dificultad</label>
+        <select id="gDificultad"><option>variada</option><option>fácil</option><option>media</option><option>difícil</option></select></div>
+    </div>
+    <label>Cantidad de preguntas</label>
+    <input id="gCantidad" type="number" min="1" max="30" value="10">
+    <div class="btns"><button class="b" id="btnGenerar">✨ Generar y verificar con Claude</button></div>
+    <div class="log" id="gLog"></div>
+  </div>
+  <div class="card small" id="resumen"></div>
+</section>
+
+<!-- ============ TEXTOS ============ -->
+<section id="tab-textos">
+  <div class="card">
+    <h2>Revisa los textos</h2>
+    <p class="small">Claude verificó cada respuesta por separado, sin saber cuál se había marcado. Las marcadas <b>REVISAR</b> o <b>baja</b> van primero.</p>
+    <div class="btns"><button class="b ok" id="btnAprobarAltas">Aprobar todas las de confianza alta</button></div>
+  </div>
+  <div id="listaTextos"></div>
+</section>
+
+<!-- ============ VIDEOS ============ -->
+<section id="tab-videos">
+  <div class="card">
+    <h2>Crear videos</h2>
+    <div class="vgrid">
+      <canvas id="lienzo" class="lienzo" width="1080" height="1920"></canvas>
+      <div>
+        <p class="small"><b id="nListas">0</b> trivias con texto aprobado esperan su video.</p>
+        <p class="small">El video se graba en tiempo real (unos 20 segundos cada uno). Deja esta pestaña visible mientras se graba.</p>
+        <label><input type="checkbox" data-cfg="conVoz"> Narrar con voz de ElevenLabs</label>
+        <p class="small" style="margin:2px 0 0 24px">Sin voz: el video lleva solo texto y efectos, cada escena dura lo necesario para leerla y no gasta créditos. Agrega un sonido en tendencia al publicar.</p>
+        <label><input type="checkbox" data-cfg="escuchar"> Escuchar el audio mientras se graba</label>
+        <div class="btns"><button class="b" id="btnCrearVideos">🎥 Crear videos</button></div>
+        <div class="small" id="usoVideos" style="margin-top:10px"></div>
+        <div class="log" id="vLog"></div>
+      </div>
+    </div>
+  </div>
+  <h3 style="margin:16px 0 8px">Por revisar</h3>
+  <div id="listaVideos"></div>
+</section>
+
+<!-- ============ PUBLICAR ============ -->
+<section id="tab-publicar">
+  <div class="card">
+    <h2>Listos para TikTok</h2>
+    <p class="small">En el celular, <b>Compartir</b> manda el video directo a TikTok. Al publicar: activa la etiqueta de <b>contenido generado por IA</b> y agrega un sonido en tendencia.</p>
+  </div>
+  <div id="listaPublicar"></div>
+</section>
+
+<!-- ============ MÉTRICAS ============ -->
+<section id="tab-metricas">
+  <div class="card">
+    <h2>Métricas</h2>
+    <p class="small">Copia las cifras desde TikTok Studio. Se guardan solas al escribirlas.</p>
+    <div style="overflow-x:auto"><table id="tablaMetricas"></table></div>
+    <div class="btns"><button class="b" id="btnAnalizar">📊 Analizar con Claude</button></div>
+    <div class="log" id="mRes" style="max-height:none;color:var(--text);font-family:inherit;font-size:14px"></div>
+  </div>
+</section>
+
+<!-- ============ AJUSTES ============ -->
+<section id="tab-ajustes">
+  <div class="card">
+    <h2>Claude</h2>
+    <label>Llave de API de Claude</label>
+    <input type="password" data-cfg="claudeKey" placeholder="sk-ant-...">
+    <label>Modelo</label>
+    <select data-cfg="claudeModel">
+      <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (recomendado)</option>
+      <option value="claude-haiku-5-5">Claude Haiku 5.5 (más barato)</option>
+      <option value="claude-opus-5-5">Claude Opus 5.5 (más preciso)</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <h2>ElevenLabs</h2>
+    <label>Llave de API de ElevenLabs</label>
+    <input type="password" data-cfg="elevenKey" placeholder="sk_...">
+    <label>Voz</label>
+    <select id="voz"></select>
+    <p class="small">Para una voz mexicana, agrégala desde la Voice Library de ElevenLabs a <i>My Voices</i> y luego pulsa <b>Cargar mis voces</b>.</p>
+    <label>Modelo de voz</label>
+    <select data-cfg="ttsModel">
+      <option value="eleven_multilingual_v2">Multilingual v2 (calidad alta, 1 crédito por carácter)</option>
+      <option value="eleven_flash_v2_5">Flash v2.5 (más rápido, ~0.5 crédito por carácter)</option>
+      <option value="eleven_v3">v3 (más expresivo)</option>
+    </select>
+    <label>Créditos de tu plan al mes</label>
+    <input type="number" data-cfg="limite">
+    <div class="small" id="usoAjustes" style="margin-top:8px"></div>
+    <div class="btns">
+      <button class="b sec" id="btnVoces">Cargar mis voces</button>
+      <button class="b sec" id="btnProbarVoz">▶ Probar voz</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Estilo del video</h2>
+    <div class="row">
+      <div><label>Tu usuario de TikTok</label><input data-cfg="handle"></div>
+      <div><label>Segundos de cuenta regresiva</label><input type="number" min="3" max="10" data-cfg="cuenta"></div>
+    </div>
+    <label>Frase de cierre</label><input data-cfg="cta">
+    <div class="row3">
+      <div><label>Fondo 1</label><input type="color" data-cfg="color1"></div>
+      <div><label>Fondo 2</label><input type="color" data-cfg="color2"></div>
+      <div><label>Acento</label><input type="color" data-cfg="acento"></div>
+    </div>
+    <canvas id="lienzoEstilo" class="lienzo" width="1080" height="1920"></canvas>
+    <div class="btns"><button class="b sec" id="btnVistaEstilo">▶ Vista previa (sin voz, no gasta créditos)</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Respaldo en Google Sheets (opcional)</h2>
+    <label>URL de la aplicación web de Apps Script</label>
+    <input data-cfg="sheetsUrl" placeholder="https://script.google.com/macros/s/.../exec">
+    <label><input type="checkbox" data-cfg="autoSync"> Subir cambios automáticamente</label>
+    <div class="btns">
+      <button class="b sec" id="btnSubir">⬆ Subir a Sheets</button>
+      <button class="b sec" id="btnBajar">⬇ Bajar de Sheets</button>
+    </div>
+    <details style="margin-top:12px">
+      <summary>Cómo conectar tu hoja (5 minutos)</summary>
+      <ol class="small">
+        <li>Crea una hoja de Google Sheets nueva.</li>
+        <li>Abre <i>Extensiones › Apps Script</i>, borra lo que haya y pega el código de abajo.</li>
+        <li><i>Implementar › Nueva implementación › Aplicación web</i>. Ejecutar como: <b>Yo</b>. Quién tiene acceso: <b>Cualquier usuario</b>.</li>
+        <li>Copia la URL que termina en <code>/exec</code> y pégala arriba.</li>
+        <li>No compartas esa URL: quien la tenga puede leer y modificar tus trivias.</li>
+      </ol>
+      <pre class="code" id="gasCode"></pre>
+      <div class="btns"><button class="b sec" id="btnCopiarGas">Copiar código</button></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>Respaldo en archivo</h2>
+    <p class="small">Guarda los textos y métricas (no incluye audios ni videos).</p>
+    <div class="btns">
+      <button class="b sec" id="btnExportar">Exportar JSON</button>
+      <button class="b sec" id="btnImportar">Importar JSON</button>
+      <input type="file" id="archivoImportar" accept=".json" hidden>
+    </div>
+    <div class="aviso">Tus llaves de API se guardan solo en este navegador. No las escribas en el código ni en archivos que subas a GitHub.</div>
+  </div>
+</section>
+</main>
+
+<script>
+/* =========================================================
+   Utilidades
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nuevoId = () => Math.random().toString(36).slice(2, 10);
+const mesActual = () => new Date().toISOString().slice(0, 7);
+
+/* =========================================================
+   Configuración (localStorage)
+   ========================================================= */
+const CFG_DEF = {
+  claudeKey: '', claudeModel: 'claude-sonnet-5-5',
+  elevenKey: '', voiceId: '', voiceName: '', ttsModel: 'eleven_multilingual_v2', limite: 30000,
+  uso: { mes: '', chars: 0 },
+  tema: 'Historia de México', formato: 'cuenta regresiva', cantidad: 10, dificultad: 'variada',
+  cuenta: 5, handle: '@tu_usuario', cta: 'Síguenos para la siguiente',
+  color1: '#1e1b4b', color2: '#7c3aed', acento: '#facc15',
+  sheetsUrl: '', autoSync: false, escuchar: false, conVoz: true
+};
+let cfg = Object.assign({}, CFG_DEF, JSON.parse(localStorage.getItem('tt_cfg') || '{}'));
+function saveCfg() { localStorage.setItem('tt_cfg', JSON.stringify(cfg)); }
+function usoMes() { return cfg.uso && cfg.uso.mes === mesActual() ? cfg.uso.chars : 0; }
+
+/* =========================================================
+   Almacenamiento (IndexedDB): trivias, audios y videos
+   ========================================================= */
+const idb = (() => {
+  let dbp;
+  const db = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('estudio-trivias', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+  async function tx(modo, fn) {
+    const d = await db();
+    return new Promise((res, rej) => {
+      const t = d.transaction('kv', modo);
+      const req = fn(t.objectStore('kv'));
+      t.oncomplete = () => res(req && req.result);
+      t.onerror = () => rej(t.error);
+    });
+  }
+  return {
+    get: k => tx('readonly', s => s.get(k)),
+    set: (k, v) => tx('readwrite', s => s.put(v, k)),
+    del: k => tx('readwrite', s => s.delete(k))
+  };
+})();
+
+let trivias = [];
+let syncTimer = null;
+async function guardar() {
+  await idb.set('trivias', trivias);
+  pintarTodo();
+  if (cfg.sheetsUrl && cfg.autoSync) {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => subirSheets(true).catch(e => console.warn(e)), 3000);
+  }
+}
+const buscar = id => trivias.find(t => t.id === id);
+
+/* =========================================================
+   Claude
+   ========================================================= */
+async function claude(prompt, max = 4000) {
+  if (!cfg.claudeKey) throw new Error('Falta la llave de Claude (pestaña Ajustes).');
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'x-api-key': cfg.claudeKey,
+      'anthropic-version': '2023-06-01',
+      'content-type': 'application/json',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({ model: cfg.claudeModel, max_tokens: max, messages: [{ role: 'user', content: prompt }] })
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error('Claude: ' + (d.error?.message || r.status));
+  return d.content.filter(b => b.type === 'text').map(b => b.text).join('');
+}
+function parseJSON(txt) {
+  const s = txt.replace(/```(json)?/g, '');
+  const pos = ['[', '{'].map(c => s.indexOf(c)).filter(i => i >= 0);
+  if (!pos.length) throw new Error('Claude no devolvió JSON.');
+  const i = Math.min(...pos);
+  const j = s.lastIndexOf(s[i] === '[' ? ']' : '}');
+  return JSON.parse(s.slice(i, j + 1));
+}
+
+const GUIA_FORMATO = {
+  'cuenta regresiva': 'Pregunta con 4 opciones (a, b, c, d) y una sola correcta.',
+  'verdadero o falso': 'La "pregunta" es una afirmación sorprendente que puede ser verdadera o falsa. Usa a="Verdadero", b="Falso", c="" y d="". "correcta" es "A" o "B". Equilibra verdaderas y falsas.',
+  'adivina con emojis': 'La "pregunta" es una pregunta corta seguida de 3 a 5 emojis que representan la respuesta (ej. "¿Qué película es? 🦁👑🌅"). 4 opciones.',
+  'niveles de dificultad': 'Ordena las preguntas de fácil a muy difícil. El "gancho" indica el nivel (ej. "Nivel 4: solo expertos"). 4 opciones.'
+};
+
+async function generarLote() {
+  const tema = $('#gTema').value.trim();
+  const formato = $('#gFormato').value;
+  const cantidad = Math.max(1, Math.min(30, +$('#gCantidad').value || 10));
+  const dificultad = $('#gDificultad').value;
+  if (!tema) return alert('Escribe un tema.');
+  Object.assign(cfg, { tema, formato, cantidad, dificultad }); saveCfg();
+
+  const logEl = $('#gLog'); logEl.textContent = '';
+  const log = m => { logEl.textContent += m + '\n'; logEl.scrollTop = 1e9; };
+  const btn = $('#btnGenerar'); btn.disabled = true;
+  try {
+    const previas = trivias.filter(t => t.tema === tema).slice(-100).map(t => t.pregunta);
+    log(`Pidiendo ${cantidad} preguntas a Claude…`);
+    const prompt = `Eres guionista de videos de trivia para TikTok en español de México.
+Genera ${cantidad} trivias sobre "${tema}". Formato: ${formato}. ${GUIA_FORMATO[formato]}
+Dificultad: ${dificultad === 'variada' ? 'mezcla fácil, media y difícil' : dificultad}.
+Reglas:
+- Datos verificables, sin ambigüedad y con una sola respuesta correcta.
+- "pregunta": máximo 90 caracteres. Cada opción: máximo 28 caracteres.
+- "gancho": frase de máximo 40 caracteres para los primeros 2 segundos (ej. "¿Solo el 1% acierta esta?"). Que no se repitan.
+- "dato": dato curioso relacionado, cierto, de máximo 130 caracteres, que suene bien leído en voz alta.
+- "descripcion": texto para la publicación de TikTok con una pregunta al público y 3 a 5 hashtags.
+- Reparte la respuesta correcta entre A, B, C y D.
+- No repitas ni parafrasees estas preguntas: ${JSON.stringify(previas)}
+Responde SOLO con un arreglo JSON de objetos con las claves "gancho","pregunta","a","b","c","d","correcta","dificultad","dato","descripcion". "correcta" es la letra A, B, C o D.`;
+    const items = parseJSON(await claude(prompt, 8000));
+    const nuevos = items.map(q => ({
+      id: nuevoId(), creado: new Date().toISOString(), tema, formato,
+      dificultad: q.dificultad || dificultad, gancho: q.gancho || '',
+      pregunta: q.pregunta || '', a: q.a || '', b: q.b || '', c: q.c || '', d: q.d || '',
+      correcta: String(q.correcta || 'A').trim().toUpperCase().slice(0, 1),
+      dato: q.dato || '', descripcion: q.descripcion || '',
+      confianza: '', comentarioIA: '', estado: 'pendiente_texto', notas: '',
+      fechaPub: '', vistas: '', likes: '', comentarios: '', videoTipo: ''
+    }));
+    log(`${nuevos.length} preguntas recibidas. Claude las está verificando…`);
+    await verificar(nuevos);
+    trivias.push(...nuevos);
+    await guardar();
+    const revisar = nuevos.filter(t => t.confianza === 'REVISAR' || t.confianza === 'baja').length;
+    log(`Listo. ${revisar} necesitan atención especial. Revísalas en la pestaña Textos.`);
+  } catch (e) {
+    log('Error: ' + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function verificar(lista) {
+  const datos = lista.map((t, i) => ({ i, pregunta: t.pregunta, opciones: { A: t.a, B: t.b, C: t.c, D: t.d }, dato: t.dato }));
+  const prompt = `Verifica estas trivias. Para cada una decide TÚ cuál opción es la correcta (no se te dice cuál se marcó) y revisa que el dato curioso sea cierto.
+${JSON.stringify(datos)}
+Responde SOLO con un arreglo JSON: [{"i":0,"correcta":"A","confianza":"alta|media|baja","comentario":"máximo 100 caracteres; di si el dato curioso es dudoso o si la pregunta es ambigua"}]`;
+  const res = parseJSON(await claude(prompt, 4000));
+  res.forEach(v => {
+    const t = lista[v.i]; if (!t) return;
+    const elegida = String(v.correcta || '').toUpperCase().slice(0, 1);
+    const coincide = elegida === t.correcta;
+    t.confianza = coincide ? (v.confianza || 'media') : 'REVISAR';
+    t.comentarioIA = (coincide ? '' : `La verificación eligió ${elegida}. `) + (v.comentario || '');
+  });
+}
+
+/* =========================================================
+   ElevenLabs
+   ========================================================= */
+const factorCreditos = () => /flash|turbo/.test(cfg.ttsModel) ? 0.5 : 1;
+
+async function tts(texto) {
+  if (!cfg.elevenKey || !cfg.voiceId) throw new Error('ElevenLabs: configura la llave y la voz en Ajustes.');
+  const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${cfg.voiceId}?output_format=mp3_44100_128`, {
+    method: 'POST',
+    headers: { 'xi-api-key': cfg.elevenKey, 'Content-Type': 'application/json', 'Accept': 'audio/mpeg' },
+    body: JSON.stringify({ text: texto, model_id: cfg.ttsModel, voice_settings: { stability: 0.45, similarity_boost: 0.75 } })
+  });
+  if (!r.ok) {
+    let m = r.status;
+    try { const j = await r.json(); m = j.detail?.message || (typeof j.detail === 'string' ? j.detail : JSON.stringify(j)); } catch (e) {}
+    throw new Error('ElevenLabs: ' + m);
+  }
+  if (!cfg.uso || cfg.uso.mes !== mesActual()) cfg.uso = { mes: mesActual(), chars: 0 };
+  cfg.uso.chars += Math.ceil(texto.length * factorCreditos());
+  saveCfg(); pintarUso();
+  return await r.blob();
+}
+
+function textosVoz(t) {
+  const L = t.correcta;
+  const txt = t[L.toLowerCase()] || '';
+  const esVF = t.formato === 'verdadero o falso';
+  const sinEmojis = s => String(s || '').replace(/[\p{Extended_Pictographic}️‍]/gu, '').replace(/\s+/g, ' ').trim();
+  return {
+    gancho: sinEmojis(t.gancho),
+    pregunta: sinEmojis(t.pregunta),
+    respuesta: esVF ? `¡Es ${txt}!` : `La respuesta correcta es la ${L}: ${sinEmojis(txt)}.`,
+    dato: sinEmojis(t.dato)
+  };
+}
+
+async function audiosDe(t, log) {
+  const tx = textosVoz(t), out = {};
+  for (const parte of ['gancho', 'pregunta', 'respuesta', 'dato']) {
+    const texto = tx[parte];
+    if (!texto) { out[parte] = null; continue; }
+    const key = `aud_${t.id}_${parte}`;
+    const cache = await idb.get(key);
+    if (cache && cache.texto === texto) { out[parte] = cache.blob; continue; }
+    log && log(`   voz: ${parte}…`);
+    const blob = await tts(texto);
+    await idb.set(key, { texto, blob });
+    out[parte] = blob;
+  }
+  return out;
+}
+
+async function creditosPendientes(lista) {
+  let n = 0;
+  for (const t of lista) {
+    const tx = textosVoz(t);
+    for (const [k, v] of Object.entries(tx)) {
+      if (!v) continue;
+      const c = await idb.get(`aud_${t.id}_${k}`);
+      if (!(c && c.texto === v)) n += v.length;
+    }
+  }
+  return Math.ceil(n * factorCreditos());
+}
+
+/* =========================================================
+   Dibujo del video (canvas 1080 x 1920)
+   ========================================================= */
+const W = 1080, H = 1920, X0 = 60, X1 = 900, CX = (X0 + X1) / 2;
+const FONT = 'Montserrat, system-ui, sans-serif';
+const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function lineas(ctx, texto, maxW) {
+  const out = []; let l = '';
+  for (const p of String(texto).split(/\s+/)) {
+    const prueba = l ? l + ' ' + p : p;
+    if (ctx.measureText(prueba).width > maxW && l) { out.push(l); l = p; } else l = prueba;
+  }
+  if (l) out.push(l);
+  return out;
+}
+function ajustar(ctx, texto, maxW, maxH, grande, chico, peso = 800) {
+  for (let s = grande; s >= chico; s -= 2) {
+    ctx.font = `${peso} ${s}px ${FONT}`;
+    const ls = lineas(ctx, texto, maxW);
+    if (ls.length * s * 1.18 <= maxH && ls.every(l => ctx.measureText(l).width <= maxW)) return { s, ls };
+  }
+  ctx.font = `${peso} ${chico}px ${FONT}`;
+  return { s: chico, ls: lineas(ctx, texto, maxW) };
+}
+function textoCentrado(ctx, texto, cx, cy, maxW, maxH, grande, chico, color, peso = 800) {
+  const { s, ls } = ajustar(ctx, texto, maxW, maxH, grande, chico, peso);
+  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const lh = s * 1.18, y0 = cy - (ls.length - 1) * lh / 2;
+  ls.forEach((l, i) => ctx.fillText(l, cx, y0 + i * lh));
+}
+
+function dibujar(ctx, t, tt, T) {
+  // Fondo
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, cfg.color1); g.addColorStop(1, cfg.color2);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,0.05)';
+  ctx.beginPath(); ctx.arc(980, 260 + Math.sin(tt) * 20, 260, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(80, 1650 + Math.cos(tt) * 20, 300, 0, 7); ctx.fill();
+
+  // Usuario y tema
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `600 34px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.fillText(cfg.handle, CX, 100);
+  ctx.font = `800 32px ${FONT}`;
+  const tema = String(t.tema || '').toUpperCase();
+  const tw = Math.min(ctx.measureText(tema).width + 60, X1 - X0);
+  rr(ctx, CX - tw / 2, 150, tw, 64, 32); ctx.fillStyle = cfg.acento; ctx.fill();
+  ctx.fillStyle = '#111'; ctx.fillText(tema, CX, 183, tw - 40);
+
+  // Escena: gancho
+  if (tt < T.B) {
+    const p = ease((tt - T.A) / 0.4);
+    ctx.save(); ctx.globalAlpha = p; ctx.translate(CX, 900); ctx.scale(0.7 + 0.3 * p, 0.7 + 0.3 * p);
+    textoCentrado(ctx, t.gancho || '¿Puedes con esta?', 0, 0, X1 - X0, 700, 110, 60, '#fff');
+    ctx.restore(); return;
+  }
+  // Escena: cierre
+  if (tt >= T.F) {
+    const p = ease((tt - T.F) / 0.4);
+    ctx.save(); ctx.globalAlpha = p;
+    textoCentrado(ctx, cfg.cta, CX, 860, X1 - X0, 500, 96, 56, '#fff');
+    ctx.font = `800 56px ${FONT}`; ctx.fillStyle = cfg.acento; ctx.textAlign = 'center';
+    ctx.fillText(cfg.handle, CX, 1150);
+    ctx.restore(); return;
+  }
+
+  // Pregunta
+  rr(ctx, X0, 390, X1 - X0, 400, 36); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
+  textoCentrado(ctx, t.pregunta, CX, 590, X1 - X0 - 80, 340, 72, 40, '#fff');
+
+  // Cuenta regresiva
+  if (tt >= T.C && tt < T.D) {
+    const rest = T.D - tt, n = Math.max(1, Math.ceil(rest)), frac = rest / (T.D - T.C);
+    ctx.beginPath(); ctx.arc(CX, 300, 62, 0, 7); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(CX, 300, 62, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+    ctx.strokeStyle = cfg.acento; ctx.lineWidth = 12; ctx.stroke();
+    ctx.font = `800 64px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    ctx.fillText(String(n), CX, 303);
+  }
+
+  const letras = ['A', 'B', 'C', 'D'].filter(L => t[L.toLowerCase()]);
+  const esVF = t.formato === 'verdadero o falso';
+  if (tt < T.E) {
+    // Opciones (y revelación)
+    const revel = tt >= T.D;
+    letras.forEach((L, i) => {
+      const y = 840 + i * 144, ok = L === t.correcta;
+      const p = ease((tt - T.B - i * 0.12) / 0.35), dx = (1 - p) * 80;
+      ctx.save();
+      ctx.globalAlpha = p * (revel && !ok ? 0.45 : 1);
+      rr(ctx, X0 + dx, y, X1 - X0, 120, 28);
+      ctx.fillStyle = revel ? (ok ? '#16a34a' : 'rgba(239,68,68,0.6)') : 'rgba(255,255,255,0.93)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(X0 + dx + 64, y + 60, 38, 0, 7);
+      ctx.fillStyle = revel && ok ? '#fff' : cfg.color2; ctx.fill();
+      ctx.font = `800 40px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = revel && ok ? '#16a34a' : '#fff';
+      ctx.fillText(L, X0 + dx + 64, y + 62);
+      const { s, ls } = ajustar(ctx, t[L.toLowerCase()], X1 - X0 - 200, 100, 50, 30, 800);
+      ctx.fillStyle = revel ? '#fff' : '#111'; ctx.textAlign = 'left';
+      const lh = s * 1.15;
+      ls.forEach((l, j) => ctx.fillText(l, X0 + dx + 124, y + 62 - (ls.length - 1) * lh / 2 + j * lh));
+      if (revel && ok) { ctx.font = `800 56px ${FONT}`; ctx.textAlign = 'right'; ctx.fillText('✓', X1 + dx - 30, y + 62); }
+      ctx.restore();
+    });
+  } else {
+    // Dato curioso
+    const p = ease((tt - T.E) / 0.4), L = t.correcta;
+    ctx.save(); ctx.globalAlpha = p;
+    rr(ctx, X0, 840, X1 - X0, 560, 36); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `800 44px ${FONT}`; ctx.fillStyle = '#4ade80';
+    ctx.fillText(`✓ ${esVF ? '' : L + ') '}${t[L.toLowerCase()] || ''}`, CX, 920, X1 - X0 - 60);
+    ctx.font = `800 38px ${FONT}`; ctx.fillStyle = cfg.acento;
+    ctx.fillText('💡 DATO CURIOSO', CX, 1000);
+    textoCentrado(ctx, t.dato, CX, 1190, X1 - X0 - 80, 300, 50, 32, '#fff', 600);
+    ctx.restore();
+  }
+}
+
+function tiempos(dur) {
+  const T = {}; let acc = 0;
+  const seg = (k, d) => { T[k] = acc; acc += d; };
+  seg('A', Math.max(1.6, dur.gancho + 0.35));
+  seg('B', Math.max(2, dur.pregunta + 0.5));
+  seg('C', Number(cfg.cuenta) || 5);
+  seg('D', Math.max(2.2, dur.respuesta + 0.6));
+  seg('E', Math.max(2.5, dur.dato + 0.8));
+  seg('F', 1.8);
+  T.total = acc;
+  return T;
+}
+
+/* =========================================================
+   Efectos de sonido (generados, sin archivos)
+   ========================================================= */
+function sfxTick(ac, out, at, ultimo) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'square'; o.frequency.value = ultimo ? 1500 : 1000;
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(0.15, at + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.07);
+  o.connect(g).connect(out); o.start(at); o.stop(at + 0.08);
+}
+function sfxDing(ac, out, at) {
+  [880, 1320, 1760].forEach((f, i) => {
+    const o = ac.createOscillator(), g = ac.createGain(), a = at + i * 0.06;
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, a);
+    g.gain.exponentialRampToValueAtTime(0.22 / (i + 1), a + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, a + 0.9);
+    o.connect(g).connect(out); o.start(a); o.stop(a + 1);
+  });
+}
+function sfxWhoosh(ac, out, at) {
+  const len = Math.floor(ac.sampleRate * 0.6), b = ac.createBuffer(1, len, ac.sampleRate), ch = b.getChannelData(0);
+  for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+  const s = ac.createBufferSource(); s.buffer = b;
+  const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2;
+  f.frequency.setValueAtTime(300, at); f.frequency.exponentialRampToValueAtTime(4000, at + 0.5);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(0.3, at + 0.15);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.6);
+  s.connect(f).connect(g).connect(out); s.start(at); s.stop(at + 0.6);
+}
+
+/* =========================================================
+   Grabación del video
+   ========================================================= */
+let AC = null;
+function audioCtx() { if (!AC || AC.state === 'closed') AC = new (window.AudioContext || window.webkitAudioContext)(); return AC; }
+function elegirMime() {
+  const ops = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4',
+    'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  return ops.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+}
+async function fuentesListas() {
+  try { await Promise.all([document.fonts.load(`800 60px Montserrat`), document.fonts.load(`600 40px Montserrat`)]); } catch (e) {}
+}
+
+async function grabarVideo(t, audios, canvas) {
+  await fuentesListas();
+  const ac = audioCtx(); await ac.resume();
+  const buf = {}, dur = {}, tx = textosVoz(t);
+  // Sin voz: tiempo de lectura (unos 15 caracteres por segundo)
+  const lectura = k => tx[k] ? Math.max(1, tx[k].length / 15) : 0;
+  for (const k of ['gancho', 'pregunta', 'respuesta', 'dato']) {
+    buf[k] = audios[k] ? await ac.decodeAudioData(await audios[k].arrayBuffer()) : null;
+    dur[k] = buf[k] ? buf[k].duration : lectura(k);
+  }
+  const T = tiempos(dur);
+
+  const dest = ac.createMediaStreamDestination();
+  const mezcla = ac.createGain(); mezcla.connect(dest);
+  const monitor = ac.createGain(); monitor.gain.value = cfg.escuchar ? 1 : 0;
+  mezcla.connect(monitor); monitor.connect(ac.destination);
+
+  const ctx = canvas.getContext('2d');
+  dibujar(ctx, t, 0, T);
+  const vstream = canvas.captureStream(30);
+  const stream = new MediaStream([...vstream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const mime = elegirMime();
+  const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8e6, audioBitsPerSecond: 128000 } : undefined);
+  const trozos = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) trozos.push(e.data); };
+  const fin = new Promise(res => rec.onstop = res);
+
+  const t0 = ac.currentTime + 0.3;
+  const sonar = (k, at) => { if (!buf[k]) return; const s = ac.createBufferSource(); s.buffer = buf[k]; s.connect(mezcla); s.start(t0 + at); };
+  sfxWhoosh(ac, mezcla, t0 + T.A);
+  sonar('gancho', T.A + 0.15);
+  sonar('pregunta', T.B + 0.1);
+  const n = Number(cfg.cuenta) || 5;
+  for (let i = 0; i < n; i++) sfxTick(ac, mezcla, t0 + T.C + i, i === n - 1);
+  sfxDing(ac, mezcla, t0 + T.D);
+  sonar('respuesta', T.D + 0.35);
+  sonar('dato', T.E + 0.15);
+
+  rec.start(200);
+  await new Promise(res => {
+    const loop = () => {
+      const tt = ac.currentTime - t0;
+      dibujar(ctx, t, Math.max(0, tt), T);
+      if (tt >= T.total + 0.2) return res();
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  });
+  rec.stop(); await fin;
+  vstream.getTracks().forEach(x => x.stop());
+  mezcla.disconnect(); monitor.disconnect();
+  return new Blob(trozos, { type: (mime || 'video/webm').split(';')[0] });
+}
+
+let ocupado = false;
+async function crearVideos(ids) {
+  if (ocupado) return;
+  const lista = trivias.filter(t => ids ? ids.includes(t.id) : t.estado === 'texto_aprobado');
+  if (!lista.length) return alert('No hay trivias con texto aprobado.');
+  if (!window.MediaRecorder) return alert('Este navegador no puede grabar video. Usa Chrome.');
+  const logEl = $('#vLog'); logEl.textContent = '';
+  const log = m => { logEl.textContent += m + '\n'; logEl.scrollTop = 1e9; };
+
+  if (cfg.conVoz) {
+    const est = await creditosPendientes(lista);
+    const quedan = cfg.limite - usoMes();
+    if (est > quedan && !confirm(`Se necesitan unos ${est} créditos de voz y te quedan ${quedan} este mes. ¿Continuar de todos modos?`)) return;
+  }
+
+  ocupado = true; $('#btnCrearVideos').disabled = true;
+  let lock = null;
+  try { lock = await navigator.wakeLock?.request('screen'); } catch (e) {}
+  for (const [i, t] of lista.entries()) {
+    log(`(${i + 1}/${lista.length}) ${t.pregunta}`);
+    try {
+      const aud = cfg.conVoz ? await audiosDe(t, log) : {};
+      log('   grabando video…');
+      const blob = await grabarVideo(t, aud, $('#lienzo'));
+      await idb.set('vid_' + t.id, blob);
+      t.videoTipo = blob.type; t.estado = 'video_listo'; t.notas = '';
+      await guardar();
+      log(`   listo (${(blob.size / 1e6).toFixed(1)} MB, ${blob.type})`);
+    } catch (e) {
+      log('   Error: ' + e.message);
+      t.notas = 'Error al crear video: ' + e.message; await guardar();
+      if (/ElevenLabs/.test(e.message)) { log('Se detuvo el lote por un error de ElevenLabs.'); break; }
+    }
+  }
+  try { lock && lock.release(); } catch (e) {}
+  ocupado = false; $('#btnCrearVideos').disabled = false;
+  log('Terminado. Revisa los videos abajo.');
+}
+
+/* Vista previa sin voz (para ajustar el estilo) */
+let previewOn = false;
+async function vistaPrevia() {
+  if (previewOn) return;
+  previewOn = true;
+  await fuentesListas();
+  const muestra = trivias.find(t => t.estado !== 'rechazado') || {
+    tema: cfg.tema || 'Historia de México', formato: 'cuenta regresiva', gancho: '¿Solo el 1% acierta esta?',
+    pregunta: '¿En qué año se fundó México-Tenochtitlan?', a: '1325', b: '1492', c: '1521', d: '1810',
+    correcta: 'A', dato: 'La ciudad se construyó sobre un islote del lago de Texcoco.'
+  };
+  const T = tiempos({ gancho: 1.4, pregunta: 2.8, respuesta: 1.8, dato: 3 });
+  const ctx = $('#lienzoEstilo').getContext('2d');
+  const ini = performance.now();
+  const loop = () => {
+    const tt = (performance.now() - ini) / 1000;
+    dibujar(ctx, muestra, tt, T);
+    if (tt < T.total) requestAnimationFrame(loop); else previewOn = false;
+  };
+  requestAnimationFrame(loop);
+}
+
+/* =========================================================
+   Pintar la interfaz
+   ========================================================= */
+let urls = [];
+function limpiarUrls() { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; }
+async function ponerVideos(cont) {
+  for (const v of cont.querySelectorAll('video[data-vid]')) {
+    const b = await idb.get('vid_' + v.dataset.vid);
+    if (b) { const u = URL.createObjectURL(b); urls.push(u); v.src = u; }
+  }
+}
+
+function opcionesHTML(t) {
+  return ['A', 'B', 'C', 'D'].filter(L => t[L.toLowerCase()]).map(L =>
+    `<div class="opt ${L === t.correcta ? 'c' : ''}">${L}) ${esc(t[L.toLowerCase()])}${L === t.correcta ? ' ✓' : ''}</div>`).join('');
+}
+function pills(t) {
+  return `<span class="pill">${esc(t.tema)}</span><span class="pill">${esc(t.formato)}</span><span class="pill">${esc(t.dificultad)}</span>` +
+    (t.confianza ? `<span class="pill ${esc(t.confianza)}">confianza: ${esc(t.confianza)}</span>` : '');
+}
+
+const ORDEN_CONF = { REVISAR: 0, baja: 1, media: 2, editada: 3, alta: 4, '': 5 };
+function pintarTextos() {
+  const lista = trivias.filter(t => t.estado === 'pendiente_texto')
+    .sort((x, y) => (ORDEN_CONF[x.confianza] ?? 5) - (ORDEN_CONF[y.confianza] ?? 5));
+  $('#listaTextos').innerHTML = lista.length ? lista.map(t => t._editando ? formEditar(t) : `
+    <div class="card">
+      ${pills(t)}
+      <div class="gancho">${esc(t.gancho)}</div>
+      <div class="q">${esc(t.pregunta)}</div>
+      ${opcionesHTML(t)}
+      <div class="small" style="margin-top:6px">💡 ${esc(t.dato)}</div>
+      ${t.comentarioIA ? `<div class="ia">🔎 ${esc(t.comentarioIA)}</div>` : ''}
+      <div class="btns">
+        <button class="b ok" data-act="aprobarTexto" data-id="${t.id}">Aprobar</button>
+        <button class="b sec" data-act="editar" data-id="${t.id}">Editar</button>
+        <button class="b bad" data-act="rechazar" data-id="${t.id}">Rechazar</button>
+      </div>
+    </div>`).join('') : '<div class="vacio">No hay textos pendientes. Genera un lote en la pestaña 1.</div>';
+}
+function formEditar(t) {
+  const campo = (k, nom, area) => `<label>${nom}</label>${area ? `<textarea data-f="${k}">${esc(t[k])}</textarea>` : `<input data-f="${k}" value="${esc(t[k])}">`}`;
+  return `<div class="card" data-form="${t.id}">
+    ${campo('gancho', 'Gancho')}${campo('pregunta', 'Pregunta', true)}
+    <div class="row">${campo('a', 'Opción A')}${campo('b', 'Opción B')}</div>
+    <div class="row">${campo('c', 'Opción C')}${campo('d', 'Opción D')}</div>
+    <label>Respuesta correcta</label>
+    <select data-f="correcta">${['A', 'B', 'C', 'D'].map(L => `<option ${L === t.correcta ? 'selected' : ''}>${L}</option>`).join('')}</select>
+    ${campo('dato', 'Dato curioso', true)}${campo('descripcion', 'Descripción para TikTok', true)}
+    <div class="btns">
+      <button class="b" data-act="guardarEdicion" data-id="${t.id}">Guardar</button>
+      <button class="b sec" data-act="cancelarEdicion" data-id="${t.id}">Cancelar</button>
+    </div>
+  </div>`;
+}
+
+function pintarVideos() {
+  const listas = trivias.filter(t => t.estado === 'texto_aprobado');
+  $('#nListas').textContent = listas.length;
+  const lista = trivias.filter(t => t.estado === 'video_listo');
+  const cont = $('#listaVideos');
+  cont.innerHTML = lista.length ? lista.map(t => `
+    <div class="card"><div class="vgrid">
+      <video data-vid="${t.id}" controls playsinline preload="metadata"></video>
+      <div>
+        ${pills(t)}
+        <div class="q">${esc(t.pregunta)}</div>
+        ${opcionesHTML(t)}
+        <div class="btns">
+          <button class="b ok" data-act="aprobarVideo" data-id="${t.id}">Aprobar</button>
+          <button class="b sec" data-act="rehacer" data-id="${t.id}">Rehacer video</button>
+          <button class="b bad" data-act="rechazar" data-id="${t.id}">Rechazar</button>
+        </div>
+        <p class="small">“Rehacer” vuelve a grabar el video con tu estilo actual; si no cambiaste el texto, reutiliza la voz y no gasta créditos.</p>
+      </div>
+    </div></div>`).join('') : '<div class="vacio">No hay videos por revisar.</div>';
+  ponerVideos(cont);
+}
+
+function pintarPublicar() {
+  const lista = trivias.filter(t => t.estado === 'aprobado');
+  const cont = $('#listaPublicar');
+  cont.innerHTML = lista.length ? lista.map(t => `
+    <div class="card"><div class="vgrid">
+      <video data-vid="${t.id}" controls playsinline preload="metadata"></video>
+      <div>
+        ${pills(t)}
+        <div class="q">${esc(t.pregunta)}</div>
+        <label>Descripción</label>
+        <textarea data-desc="${t.id}">${esc(t.descripcion)}</textarea>
+        <div class="btns">
+          <button class="b" data-act="compartir" data-id="${t.id}">📤 Compartir</button>
+          <button class="b sec" data-act="descargar" data-id="${t.id}">⬇ Descargar</button>
+          <button class="b sec" data-act="copiar" data-id="${t.id}">Copiar descripción</button>
+          <button class="b ok" data-act="publicado" data-id="${t.id}">Marcar publicado</button>
+        </div>
+      </div>
+    </div></div>`).join('') : '<div class="vacio">No hay videos aprobados por publicar.</div>';
+  ponerVideos(cont);
+}
+
+function pintarMetricas() {
+  const lista = trivias.filter(t => t.estado === 'publicado').sort((x, y) => String(y.fechaPub).localeCompare(String(x.fechaPub)));
+  if (!lista.length) { $('#tablaMetricas').innerHTML = '<tr><td class="vacio">Aún no hay videos publicados.</td></tr>'; return; }
+  const sum = k => lista.reduce((a, t) => a + (+t[k] || 0), 0);
+  $('#tablaMetricas').innerHTML = `<tr><th>Fecha</th><th>Pregunta</th><th>Tema · formato</th><th>Vistas</th><th>Likes</th><th>Coment.</th></tr>` +
+    lista.map(t => `<tr>
+      <td>${esc(String(t.fechaPub).slice(0, 10))}</td>
+      <td>${esc(t.pregunta)}</td>
+      <td class="small">${esc(t.tema)} · ${esc(t.formato)}</td>
+      ${['vistas', 'likes', 'comentarios'].map(k => `<td><input type="number" min="0" data-met="${k}" data-id="${t.id}" value="${esc(t[k])}"></td>`).join('')}
+    </tr>`).join('') +
+    `<tr><th colspan="3">Total (${lista.length} videos)</th><th>${sum('vistas')}</th><th>${sum('likes')}</th><th>${sum('comentarios')}</th></tr>`;
+}
+
+function pintarUso() {
+  const u = usoMes(), pct = Math.min(100, u / (cfg.limite || 1) * 100);
+  const html = `Voz este mes: <b>${u.toLocaleString('es-MX')}</b> de ${Number(cfg.limite).toLocaleString('es-MX')} créditos (aprox.)<div class="meter"><div style="width:${pct}%"></div></div>`;
+  $('#usoAjustes').innerHTML = html; $('#usoVideos').innerHTML = html;
+}
+
+function pintarResumen() {
+  const c = e => trivias.filter(t => t.estado === e).length;
+  $('#bTextos').textContent = c('pendiente_texto');
+  $('#bVideos').textContent = c('texto_aprobado') + c('video_listo');
+  $('#bPublicar').textContent = c('aprobado');
+  $('#resumen').innerHTML = `<b>Tu banco:</b> ${trivias.length} trivias · ${c('pendiente_texto')} por revisar texto · ${c('texto_aprobado')} esperan video · ${c('video_listo')} videos por revisar · ${c('aprobado')} listos para publicar · ${c('publicado')} publicadas · ${c('rechazado')} rechazadas`;
+}
+
+function pintarTodo() {
+  limpiarUrls();
+  pintarResumen(); pintarTextos(); pintarVideos(); pintarPublicar(); pintarMetricas(); pintarUso();
+}
+
+/* =========================================================
+   Acciones
+   ========================================================= */
+async function descargar(t) {
+  const b = await idb.get('vid_' + t.id); if (!b) return alert('No se encontró el video.');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b);
+  a.download = `trivia_${t.id}.${b.type.includes('mp4') ? 'mp4' : 'webm'}`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+async function compartir(t) {
+  const b = await idb.get('vid_' + t.id); if (!b) return alert('No se encontró el video.');
+  const f = new File([b], `trivia_${t.id}.${b.type.includes('mp4') ? 'mp4' : 'webm'}`, { type: b.type });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) {
+    try { await navigator.share({ files: [f], text: t.descripcion }); } catch (e) {}
+  } else {
+    await descargar(t);
+    alert('Este navegador no permite compartir archivos; se descargó el video.');
+  }
+}
+
+document.addEventListener('click', async e => {
+  const tabBtn = e.target.closest('nav button');
+  if (tabBtn) {
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b === tabBtn));
+    document.querySelectorAll('main>section').forEach(s => s.classList.toggle('on', s.id === 'tab-' + tabBtn.dataset.tab));
+    return;
+  }
+  const btn = e.target.closest('[data-act]'); if (!btn) return;
+  const t = buscar(btn.dataset.id); if (!t) return;
+  switch (btn.dataset.act) {
+    case 'aprobarTexto': t.estado = 'texto_aprobado'; break;
+    case 'rechazar': t.estado = 'rechazado'; break;
+    case 'editar': t._editando = true; pintarTextos(); return;
+    case 'cancelarEdicion': delete t._editando; pintarTextos(); return;
+    case 'guardarEdicion': {
+      const f = document.querySelector(`[data-form="${t.id}"]`);
+      f.querySelectorAll('[data-f]').forEach(el => t[el.dataset.f] = el.value.trim());
+      delete t._editando; t.confianza = 'editada'; t.comentarioIA = '';
+      break;
+    }
+    case 'aprobarVideo': t.estado = 'aprobado'; break;
+    case 'rehacer': await crearVideos([t.id]); return;
+    case 'compartir': await compartir(t); return;
+    case 'descargar': await descargar(t); return;
+    case 'copiar': await navigator.clipboard.writeText(t.descripcion || ''); btn.textContent = '¡Copiada!'; return;
+    case 'publicado': t.estado = 'publicado'; t.fechaPub = new Date().toISOString(); break;
+  }
+  await guardar();
+});
+
+document.addEventListener('change', async e => {
+  const el = e.target;
+  if (el.dataset.desc) { const t = buscar(el.dataset.desc); if (t) { t.descripcion = el.value; await guardar(); } }
+  if (el.dataset.met) { const t = buscar(el.dataset.id); if (t) { t[el.dataset.met] = el.value; await guardar(); } }
+  if (el.dataset.cfg) {
+    const k = el.dataset.cfg;
+    cfg[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value;
+    saveCfg(); pintarUso();
+  }
+  if (el.id === 'voz') { cfg.voiceId = el.value; cfg.voiceName = el.selectedOptions[0]?.textContent || ''; saveCfg(); }
+});
+document.addEventListener('input', e => {
+  if (e.target.type === 'color' && e.target.dataset.cfg) { cfg[e.target.dataset.cfg] = e.target.value; saveCfg(); }
+});
+
+$('#btnGenerar').onclick = generarLote;
+$('#btnCrearVideos').onclick = () => crearVideos();
+$('#btnVistaEstilo').onclick = vistaPrevia;
+$('#btnAprobarAltas').onclick = async () => {
+  let n = 0;
+  trivias.forEach(t => { if (t.estado === 'pendiente_texto' && t.confianza === 'alta') { t.estado = 'texto_aprobado'; n++; } });
+  await guardar(); alert(`${n} trivias aprobadas.`);
+};
+$('#btnAnalizar').onclick = async () => {
+  const pub = trivias.filter(t => t.estado === 'publicado' && t.vistas !== '');
+  if (pub.length < 3) return alert('Captura las métricas de al menos 3 videos publicados.');
+  const datos = pub.map(t => ({ tema: t.tema, formato: t.formato, dificultad: t.dificultad, pregunta: t.pregunta, publicado: String(t.fechaPub).slice(0, 10), vistas: +t.vistas || 0, likes: +t.likes || 0, comentarios: +t.comentarios || 0 }));
+  $('#mRes').textContent = 'Analizando…';
+  try {
+    $('#mRes').textContent = await claude(`Analiza el desempeño de mis videos de trivia en TikTok. Datos: ${JSON.stringify(datos)}
+Responde en español de México, breve y directo, en texto plano sin markdown, con:
+1) Qué temas, formatos y dificultades funcionan mejor y peor, con números.
+2) Tres temas concretos para el siguiente lote y el formato recomendado.
+3) Una prueba para la próxima semana que cambie una sola variable.`, 1500);
+  } catch (e) { $('#mRes').textContent = 'Error: ' + e.message; }
+};
+
+/* ElevenLabs: voces */
+$('#btnVoces').onclick = async () => {
+  try {
+    if (!cfg.elevenKey) throw new Error('Primero escribe tu llave de ElevenLabs.');
+    const r = await fetch('https://api.elevenlabs.io/v1/voices', { headers: { 'xi-api-key': cfg.elevenKey } });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail?.message || r.status);
+    $('#voz').innerHTML = j.voices.map(v => `<option value="${esc(v.voice_id)}" ${v.voice_id === cfg.voiceId ? 'selected' : ''}>${esc(v.name)}${v.labels?.accent ? ' · ' + esc(v.labels.accent) : ''}</option>`).join('');
+    if (!j.voices.some(v => v.voice_id === cfg.voiceId) && j.voices[0]) { cfg.voiceId = j.voices[0].voice_id; cfg.voiceName = j.voices[0].name; saveCfg(); }
+    alert(`${j.voices.length} voces cargadas.`);
+  } catch (e) { alert('Error: ' + e.message); }
+};
+$('#btnProbarVoz').onclick = async () => {
+  try {
+    const b = await tts('¡Hola! Esta es la voz de tus trivias. ¿Solo el uno por ciento acierta esta?');
+    new Audio(URL.createObjectURL(b)).play();
+  } catch (e) { alert(e.message); }
+};
+
+/* =========================================================
+   Google Sheets (Apps Script) y respaldo JSON
+   ========================================================= */
+const CAMPOS = ['id', 'creado', 'tema', 'formato', 'dificultad', 'gancho', 'pregunta', 'a', 'b', 'c', 'd', 'correcta', 'dato', 'descripcion', 'confianza', 'comentarioIA', 'estado', 'notas', 'fechaPub', 'vistas', 'likes', 'comentarios', 'videoTipo'];
+const GAS = `const CAMPOS = ${JSON.stringify(CAMPOS)};
+
+function hoja() {
+  const ss = SpreadsheetApp.getActive();
+  return ss.getSheetByName('EstudioTrivias') || ss.insertSheet('EstudioTrivias');
+}
+
+function doGet() {
+  const v = hoja().getDataRange().getValues();
+  if (v.length < 2) return salida([]);
+  const enc = v[0];
+  return salida(v.slice(1).map(r => Object.fromEntries(enc.map((k, i) => [k, r[i]]))));
+}
+
+function doPost(e) {
+  const datos = JSON.parse(e.postData.contents);
+  const sh = hoja();
+  sh.clearContents();
+  const filas = [CAMPOS].concat(datos.map(t => CAMPOS.map(k => t[k] == null ? '' : String(t[k]))));
+  sh.getRange(1, 1, filas.length, CAMPOS.length).setNumberFormat('@').setValues(filas);
+  return salida({ ok: true, total: datos.length });
+}
+
+function salida(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}`;
+$('#gasCode').textContent = GAS;
+$('#btnCopiarGas').onclick = async () => { await navigator.clipboard.writeText(GAS); $('#btnCopiarGas').textContent = '¡Copiado!'; };
+
+const soloCampos = t => Object.fromEntries(CAMPOS.map(k => [k, t[k] ?? '']));
+async function subirSheets(silencioso) {
+  if (!cfg.sheetsUrl) throw new Error('Pega primero la URL de Apps Script.');
+  const r = await fetch(cfg.sheetsUrl, { method: 'POST', body: JSON.stringify(trivias.map(soloCampos)) });
+  const j = await r.json();
+  if (!silencioso) alert(`Se guardaron ${j.total} trivias en Google Sheets.`);
+}
+$('#btnSubir').onclick = () => subirSheets(false).catch(e => alert('Error: ' + e.message));
+$('#btnBajar').onclick = async () => {
+  try {
+    if (!cfg.sheetsUrl) throw new Error('Pega primero la URL de Apps Script.');
+    const filas = await (await fetch(cfg.sheetsUrl)).json();
+    if (!confirm(`Se reemplazarán tus ${trivias.length} trivias de este dispositivo por las ${filas.length} de Google Sheets. ¿Continuar?`)) return;
+    trivias = filas.map(f => Object.fromEntries(CAMPOS.map(k => [k, f[k] == null ? '' : String(f[k])])));
+    await guardar();
+  } catch (e) { alert('Error: ' + e.message); }
+};
+$('#btnExportar').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(trivias.map(soloCampos), null, 2)], { type: 'application/json' }));
+  a.download = `trivias_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+};
+$('#btnImportar').onclick = () => $('#archivoImportar').click();
+$('#archivoImportar').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const datos = JSON.parse(await f.text());
+    const porId = Object.fromEntries(trivias.map(t => [t.id, t]));
+    datos.forEach(d => { porId[d.id] = Object.assign(porId[d.id] || {}, d); });
+    trivias = Object.values(porId);
+    await guardar(); alert(`Importadas ${datos.length} trivias.`);
+  } catch (err) { alert('Archivo no válido: ' + err.message); }
+  e.target.value = '';
+};
+
+/* =========================================================
+   Inicio
+   ========================================================= */
+(async function iniciar() {
+  document.querySelectorAll('[data-cfg]').forEach(el => {
+    const v = cfg[el.dataset.cfg];
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
+  });
+  $('#gTema').value = cfg.tema; $('#gFormato').value = cfg.formato;
+  $('#gCantidad').value = cfg.cantidad; $('#gDificultad').value = cfg.dificultad;
+  $('#voz').innerHTML = cfg.voiceId ? `<option value="${esc(cfg.voiceId)}">${esc(cfg.voiceName || 'Voz guardada')}</option>` : '<option value="">— pulsa “Cargar mis voces” —</option>';
+  trivias = (await idb.get('trivias')) || [];
+  pintarTodo();
+  await fuentesListas();
+  const ctx = $('#lienzoEstilo').getContext('2d');
+  const T = tiempos({ gancho: 1.4, pregunta: 2.8, respuesta: 1.8, dato: 3 });
+  dibujar(ctx, { tema: cfg.tema, formato: 'cuenta regresiva', gancho: '', pregunta: '¿En qué año se fundó México-Tenochtitlan?', a: '1325', b: '1492', c: '1521', d: '1810', correcta: 'A', dato: '' }, T.D + 0.5, T);
+  if (!cfg.claudeKey || (cfg.conVoz && !cfg.elevenKey)) {
+    document.querySelector('nav button[data-tab="ajustes"]').click();
+  }
+})();
+</script>
+</body>
+</html>
