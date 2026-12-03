@@ -150,7 +150,10 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
 <section id="tab-metricas">
   <div class="card">
     <h2>Métricas por video y red</h2>
-    <p class="small">Copia las cifras de cada app. Se guardan solas al escribirlas.</p>
+    <p class="small">Copia las cifras de cada app; se guardan solas al escribirlas. Las más importantes en trivias son <b>Retención</b> y <b>Compartidos</b>.</p>
+    <details class="small" style="margin-bottom:10px"><summary>¿Dónde encuentro la retención?</summary>
+      <p><b>TikTok Studio</b> › toca el video › Análisis › <i>Vio el video completo</i> (%).<br><b>YouTube Studio</b> › Contenido › Shorts › el video › Análisis › Participación › <i>Se quedaron a verlo</i> o <i>Porcentaje promedio visto</i> (%).<br>Anota siempre el mismo dato para cada red, para poder comparar semana con semana.</p>
+    </details>
     <div style="overflow-x:auto"><table id="tablaMetricas"></table></div>
     <div class="btns"><button class="b" id="btnAnalizar">📊 Analizar con Claude</button></div>
     <div class="log" id="mRes" style="max-height:none;color:var(--text);font-family:inherit;font-size:14px"></div>
@@ -295,8 +298,22 @@ const nuevoId = () => Math.random().toString(36).slice(2, 10);
 const mesActual = () => new Date().toISOString().slice(0, 7);
 const slug = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const pausa = ms => new Promise(r => setTimeout(r, ms));
+/* Fechas de publicación en hora local: "AAAA-MM-DDTHH:MM" */
+const dos = n => String(n).padStart(2, '0');
+function aLocal(v) {
+  if (!v) return '';
+  const s = String(v);
+  if (/Z$|[+-]\d\d:\d\d$/.test(s)) { const d = new Date(s); if (isNaN(d)) return ''; return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${dos(d.getHours())}:${dos(d.getMinutes())}`; }
+  return s.length >= 16 ? s.slice(0, 16) : (s.length === 10 ? s + 'T12:00' : s);
+}
+const ahoraLocal = () => aLocal(new Date().toISOString());
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+function diaHora(v) { const s = aLocal(v); if (!s) return { dia: '', hora: '' }; const d = new Date(s); return { dia: DIAS[d.getDay()], hora: s.slice(11, 16) }; }
+const fechaBonita = v => { const s = aLocal(v); if (!s) return ''; const { dia } = diaHora(s); return `${dia} ${s.slice(8, 10)}/${s.slice(5, 7)} ${s.slice(11, 16)}`; };
 const MUXER_URL = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/+esm';
 
+/* Campos por red: fecha de publicación y métricas */
+const METRICAS = ['pub_', 'vistas_', 'likes_', 'com_', 'comp_', 'ret_'];
 const REDES = [
   { k: 'tiktok', n: 'TikTok' },
   { k: 'youtube', n: 'YouTube Shorts' },
@@ -375,7 +392,7 @@ function nuevoLote(datos) {
     estado: '', notas: '', duracion: '', videoTipo: '', videoCodec: '',
     txt_tiktok: '', txt_youtube_titulo: '', txt_youtube: '', txt_instagram: '', txt_facebook: ''
   };
-  REDES.forEach(r => { base['pub_' + r.k] = ''; base['vistas_' + r.k] = ''; base['likes_' + r.k] = ''; base['com_' + r.k] = ''; });
+  REDES.forEach(r => METRICAS.forEach(m => base[m + r.k] = ''));
   return Object.assign(base, datos);
 }
 const publicadoEn = l => REDES.filter(r => l['pub_' + r.k]);
@@ -1294,8 +1311,10 @@ function bloqueRed(l, r) {
     ? campoLote(l, 'txt_youtube_titulo', 'Título') + campoLote(l, 'txt_youtube', 'Descripción', true)
     : campoLote(l, 'txt_' + r.k, 'Texto', true);
   return `<div class="red ${hecho ? 'hecho' : ''}">
-    <b>${r.n}</b> ${hecho ? `<span class="pill okp">publicado ${esc(String(hecho).slice(0, 10))}</span>` : ''}
+    <b>${r.n}</b> ${hecho ? `<span class="pill okp">publicado ${esc(fechaBonita(hecho))}</span>` : ''}
     ${textos}
+    ${hecho ? '' : `<label>Fecha y hora de publicación (si lo programaste, pon la hora programada)</label>
+    <input type="datetime-local" id="fp_${l.id}_${r.k}" value="${ahoraLocal()}">`}
     <div class="btns">
       <button class="b mini" data-act="compartir" data-id="${l.id}" data-red="${r.k}">📤 Compartir</button>
       <button class="b sec mini" data-act="copiar" data-id="${l.id}" data-red="${r.k}">Copiar texto</button>
@@ -1328,18 +1347,19 @@ function pintarPublicar() {
 function pintarMetricas() {
   const filas = [];
   lotes.forEach(l => publicadoEn(l).forEach(r => filas.push({ l, r })));
-  filas.sort((x, y) => String(y.l['pub_' + y.r.k]).localeCompare(String(x.l['pub_' + x.r.k])));
+  filas.sort((x, y) => aLocal(y.l['pub_' + y.r.k]).localeCompare(aLocal(x.l['pub_' + x.r.k])));
   if (!filas.length) { $('#tablaMetricas').innerHTML = '<tr><td class="vacio">Aún no hay videos publicados.</td></tr>'; return; }
   const sum = k => filas.reduce((a, f) => a + (+f.l[`${k}_${f.r.k}`] || 0), 0);
-  $('#tablaMetricas').innerHTML = `<tr><th>Fecha</th><th>Tema</th><th>Red</th><th>Vistas</th><th>Likes</th><th>Coment.</th><th></th></tr>` +
+  const prom = k => { const v = filas.map(f => f.l[`${k}_${f.r.k}`]).filter(x => x !== '' && x != null).map(Number); return v.length ? 'prom. ' + (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : ''; };
+  $('#tablaMetricas').innerHTML = `<tr><th>Fecha y hora</th><th>Tema</th><th>Red</th><th>Vistas</th><th>Likes</th><th>Coment.</th><th>Compart.</th><th>Retención %</th><th></th></tr>` +
     filas.map(({ l, r }) => `<tr>
-      <td>${esc(String(l['pub_' + r.k]).slice(0, 10))}</td>
+      <td><input type="datetime-local" style="min-width:170px" data-lote="${l.id}" data-campo="pub_${r.k}" value="${esc(aLocal(l['pub_' + r.k]))}"><div class="small">${esc(diaHora(l['pub_' + r.k]).dia)}</div></td>
       <td>${esc(l.tema)}<div class="small">${esc(l.formato)} · ${preguntasDe(l.id, 'texto_aprobado').length} preg.</div></td>
       <td>${r.n}</td>
-      ${['vistas', 'likes', 'com'].map(k => `<td><input type="number" min="0" data-lote="${l.id}" data-campo="${k}_${r.k}" value="${esc(l[`${k}_${r.k}`])}"></td>`).join('')}
+      ${['vistas', 'likes', 'com', 'comp', 'ret'].map(k => `<td><input type="number" min="0" data-lote="${l.id}" data-campo="${k}_${r.k}" value="${esc(l[`${k}_${r.k}`])}"></td>`).join('')}
       <td><button class="b bad mini" title="Quitar esta publicación" data-act="quitarPub" data-id="${l.id}" data-red="${r.k}">🗑</button></td>
     </tr>`).join('') +
-    `<tr><th colspan="3">Total (${filas.length} publicaciones)</th><th>${sum('vistas')}</th><th>${sum('likes')}</th><th>${sum('com')}</th><th></th></tr>`;
+    `<tr><th colspan="3">Total (${filas.length} publicaciones)</th><th>${sum('vistas')}</th><th>${sum('likes')}</th><th>${sum('com')}</th><th>${sum('comp')}</th><th>${prom('ret')}</th><th></th></tr>`;
 }
 
 function pintarUso() {
@@ -1447,7 +1467,7 @@ document.addEventListener('click', async e => {
     case 'quitarPub': {
       const nom = (REDES.find(x => x.k === red) || {}).n;
       if (!confirm(`¿Quitar la publicación de "${l.tema}" en ${nom}?\n\nSe borran sus métricas de esa red y vuelve a quedar pendiente en Publicar.`)) return;
-      ['pub_', 'vistas_', 'likes_', 'com_'].forEach(p => l[p + red] = '');
+      METRICAS.forEach(p => l[p + red] = '');
       if (!publicadoEn(l).length) l.estado = 'aprobado';
       break;
     }
@@ -1460,7 +1480,7 @@ document.addEventListener('click', async e => {
       try { await regenerarTextos(l); } catch (err) { alert(err.message); }
       break;
     }
-    case 'publicar': l['pub_' + red] = new Date().toISOString(); l.estado = 'publicado'; break;
+    case 'publicar': { const inp = document.getElementById(`fp_${l.id}_${red}`); l['pub_' + red] = (inp && inp.value) || ahoraLocal(); l.estado = 'publicado'; break; }
     case 'despublicar': l['pub_' + red] = ''; if (!publicadoEn(l).length) l.estado = 'aprobado'; break;
   }
   await guardar();
@@ -1471,6 +1491,7 @@ document.addEventListener('change', async e => {
   if (el.dataset.lote) {
     const l = buscarL(el.dataset.lote);
     if (l) {
+      if (/^pub_/.test(el.dataset.campo) && !el.value) { pintarMetricas(); return; }
       l[el.dataset.campo] = el.value; await guardar();
       if (el.dataset.campo === 'fondoModo' && el.value === 'tema' && !(await idb.get(claveFondo(l.tema)))) {
         try { $('#vLog').textContent = `Generando fondo para "${l.tema}"…\n`; await generarFondo(l.tema); $('#vLog').textContent += 'Fondo listo.\n'; pintarVideos(); }
@@ -1506,17 +1527,19 @@ $('#btnAnalizar').onclick = async () => {
   const datos = [];
   lotes.forEach(l => publicadoEn(l).forEach(r => {
     if (l['vistas_' + r.k] === '') return;
-    datos.push({ red: r.n, tema: l.tema, formato: l.formato, preguntas: preguntasDe(l.id, 'texto_aprobado').length, duracion_s: +l.duracion || 0, fondo: l.fondoModo, gancho: l.gancho, cierre: l.cierre, publicado: String(l['pub_' + r.k]).slice(0, 10), vistas: +l['vistas_' + r.k] || 0, likes: +l['likes_' + r.k] || 0, comentarios: +l['com_' + r.k] || 0 });
+    datos.push({ red: r.n, tema: l.tema, formato: l.formato, preguntas: preguntasDe(l.id, 'texto_aprobado').length, duracion_s: +l.duracion || 0, fondo: l.fondoModo, gancho: l.gancho, cierre: l.cierre, publicado: aLocal(l['pub_' + r.k]), dia: diaHora(l['pub_' + r.k]).dia, hora: diaHora(l['pub_' + r.k]).hora, vistas: +l['vistas_' + r.k] || 0, likes: +l['likes_' + r.k] || 0, comentarios: +l['com_' + r.k] || 0, compartidos: +l['comp_' + r.k] || 0, retencion_pct: l['ret_' + r.k] === '' ? null : +l['ret_' + r.k] });
   }));
   if (datos.length < 3) return alert('Captura las métricas de al menos 3 publicaciones.');
   $('#mRes').textContent = 'Analizando…';
   try {
     $('#mRes').textContent = await claude(`Analiza el desempeño de mis videos de trivia (cada video es un tema con varias preguntas, publicado en una o varias redes). Datos: ${JSON.stringify(datos)}
 Responde en español de México, breve y directo, en texto plano sin markdown, con:
-1) Qué temas, formatos, número de preguntas, tipo de fondo y ganchos funcionan mejor y peor, con números, y diferencias entre redes.
+Da más peso a la retención (porcentaje que vio el video) y a los compartidos que a las vistas.
+1) Qué temas, formatos, número de preguntas, tipo de fondo y ganchos funcionan mejor y peor, con números, y diferencias entre redes. Si la retención es baja, di en qué parte del video probablemente se va la gente y cómo corregirlo.
 2) Tres temas concretos para los siguientes videos, con el formato y el número de preguntas recomendados.
-3) En qué red conviene enfocarse ahora y por qué.
-4) Una prueba para la próxima semana que cambie una sola variable.`, 1800);
+3) Qué días y franjas horarias (hora del centro de México) rinden mejor en cada red, y a qué hora conviene publicar la próxima semana. Si hay pocos datos por franja, dilo.
+4) En qué red conviene enfocarse ahora y por qué.
+5) Una prueba para la próxima semana que cambie una sola variable.`, 1800);
   } catch (e) { $('#mRes').textContent = 'Error: ' + e.message; }
 };
 
@@ -1545,7 +1568,7 @@ $('#btnProbarVoz').onclick = async () => {
 const CAMPOS_T = ['id', 'lote', 'creado', 'tema', 'formato', 'dificultad', 'pregunta', 'a', 'b', 'c', 'd', 'correcta', 'dato', 'confianza', 'comentarioIA', 'estado', 'notas'];
 const CAMPOS_L = ['id', 'creado', 'tema', 'formato', 'dificultad', 'gancho', 'fraseIntermedia', 'cierre', 'fondoModo', 'estado', 'notas', 'duracion', 'videoTipo', 'videoCodec',
   'txt_tiktok', 'txt_youtube_titulo', 'txt_youtube', 'txt_instagram', 'txt_facebook',
-  ...REDES.flatMap(r => ['pub_' + r.k, 'vistas_' + r.k, 'likes_' + r.k, 'com_' + r.k])];
+  ...REDES.flatMap(r => METRICAS.map(m => m + r.k))];
 const GAS = `const CAMPOS_T = ${JSON.stringify(CAMPOS_T)};
 const CAMPOS_L = ${JSON.stringify(CAMPOS_L)};
 
@@ -1569,7 +1592,7 @@ function escribir(nombre, campos, datos) {
 }
 
 function doGet() {
-  return salida({ version: 3, trivias: leer('EstudioTrivias'), lotes: leer('EstudioVideos') });
+  return salida({ version: 4, trivias: leer('EstudioTrivias'), lotes: leer('EstudioVideos') });
 }
 
 function doPost(e) {
@@ -1578,7 +1601,7 @@ function doPost(e) {
   const lotes = Array.isArray(d) ? [] : (d.lotes || []);
   escribir('EstudioTrivias', CAMPOS_T, trivias);
   escribir('EstudioVideos', CAMPOS_L, lotes);
-  return salida({ ok: true, version: 3, total: trivias.length, videos: lotes.length });
+  return salida({ ok: true, version: 4, total: trivias.length, videos: lotes.length });
 }
 
 function salida(o) {
@@ -1600,7 +1623,7 @@ async function subirSheets(silencioso) {
   if (!cfg.sheetsUrl) throw new Error('Pega primero la URL de Apps Script.');
   const r = await fetch(cfg.sheetsUrl, { method: 'POST', body: JSON.stringify(datosRespaldo()) });
   const j = await r.json();
-  if (!silencioso) alert(`Se guardaron ${j.total} preguntas y ${j.videos ?? 0} videos en Google Sheets.` + (j.version !== 3 ? '\n\nTu Apps Script es una versión anterior: copia el código nuevo de Ajustes y crea una nueva versión de la implementación.' : ''));
+  if (!silencioso) alert(`Se guardaron ${j.total} preguntas y ${j.videos ?? 0} videos en Google Sheets.` + (j.version !== 4 ? '\n\nTu Apps Script es una versión anterior: copia el código nuevo de Ajustes y crea una nueva versión de la implementación.' : ''));
 }
 $('#btnSubir').onclick = () => subirSheets(false).catch(e => alert('Error: ' + e.message));
 $('#btnBajar').onclick = async () => {
@@ -1646,6 +1669,7 @@ function migrar() {
     if (l.fechaPub && !m.pub_tiktok) m.pub_tiktok = l.fechaPub;
     if (l.vistas && !m.vistas_tiktok) { m.vistas_tiktok = l.vistas; m.likes_tiktok = l.likes || ''; m.com_tiktok = l.comentarios || ''; }
     ['descripcion', 'fechaPub', 'vistas', 'likes', 'comentarios'].forEach(k => delete m[k]);
+    REDES.forEach(r => { if (m['pub_' + r.k]) m['pub_' + r.k] = aLocal(m['pub_' + r.k]); });
     return m;
   });
 }
