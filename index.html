@@ -1261,6 +1261,7 @@ function pintarVideos() {
         <button class="b sec" data-act="previa" data-id="${l.id}" ${ap ? '' : 'disabled'}>▶ Vista previa</button>
         <button class="b sec" data-act="sugerirFrases" data-id="${l.id}">💬 Sugerir otras frases</button>
         ${l.fondoModo === 'tema' ? `<button class="b sec" data-act="otroFondo" data-id="${l.id}">🎨 Otro fondo</button>` : ''}
+        <button class="b bad" data-act="eliminar" data-id="${l.id}">🗑 Eliminar tema</button>
       </div>
     </div>`;
   }).join('') : '<div class="vacio">No hay temas por grabar.</div>';
@@ -1279,7 +1280,7 @@ function pintarVideos() {
           <button class="b ok" data-act="aprobarVideo" data-id="${l.id}">Aprobar</button>
           <button class="b sec" data-act="grabar" data-id="${l.id}">Rehacer video</button>
           <button class="b sec" data-act="volverEditar" data-id="${l.id}">Volver a editar</button>
-          <button class="b bad" data-act="descartar" data-id="${l.id}">Descartar</button>
+          <button class="b bad" data-act="eliminar" data-id="${l.id}">🗑 Eliminar</button>
         </div>
         <p class="small">“Rehacer” vuelve a generar el video con tu estilo y frases actuales; las voces ya generadas se reutilizan.</p>
       </div>
@@ -1313,6 +1314,7 @@ function pintarPublicar() {
         <div class="btns">
           <button class="b sec mini" data-act="descargar" data-id="${l.id}">⬇ Descargar video</button>
           <button class="b sec mini" data-act="regenTextos" data-id="${l.id}">✨ Regenerar textos</button>
+          <button class="b bad mini" data-act="eliminar" data-id="${l.id}">🗑 Eliminar video</button>
         </div>
       </div>
       <div>
@@ -1329,14 +1331,15 @@ function pintarMetricas() {
   filas.sort((x, y) => String(y.l['pub_' + y.r.k]).localeCompare(String(x.l['pub_' + x.r.k])));
   if (!filas.length) { $('#tablaMetricas').innerHTML = '<tr><td class="vacio">Aún no hay videos publicados.</td></tr>'; return; }
   const sum = k => filas.reduce((a, f) => a + (+f.l[`${k}_${f.r.k}`] || 0), 0);
-  $('#tablaMetricas').innerHTML = `<tr><th>Fecha</th><th>Tema</th><th>Red</th><th>Vistas</th><th>Likes</th><th>Coment.</th></tr>` +
+  $('#tablaMetricas').innerHTML = `<tr><th>Fecha</th><th>Tema</th><th>Red</th><th>Vistas</th><th>Likes</th><th>Coment.</th><th></th></tr>` +
     filas.map(({ l, r }) => `<tr>
       <td>${esc(String(l['pub_' + r.k]).slice(0, 10))}</td>
       <td>${esc(l.tema)}<div class="small">${esc(l.formato)} · ${preguntasDe(l.id, 'texto_aprobado').length} preg.</div></td>
       <td>${r.n}</td>
       ${['vistas', 'likes', 'com'].map(k => `<td><input type="number" min="0" data-lote="${l.id}" data-campo="${k}_${r.k}" value="${esc(l[`${k}_${r.k}`])}"></td>`).join('')}
+      <td><button class="b bad mini" title="Quitar esta publicación" data-act="quitarPub" data-id="${l.id}" data-red="${r.k}">🗑</button></td>
     </tr>`).join('') +
-    `<tr><th colspan="3">Total (${filas.length} publicaciones)</th><th>${sum('vistas')}</th><th>${sum('likes')}</th><th>${sum('com')}</th></tr>`;
+    `<tr><th colspan="3">Total (${filas.length} publicaciones)</th><th>${sum('vistas')}</th><th>${sum('likes')}</th><th>${sum('com')}</th><th></th></tr>`;
 }
 
 function pintarUso() {
@@ -1365,6 +1368,15 @@ function pintarTodo() {
 /* =========================================================
    Acciones
    ========================================================= */
+/* Borra un tema con todo lo suyo: preguntas, voces y video */
+async function eliminarLote(l) {
+  const qs = preguntasDe(l.id);
+  const claves = ['vid_lote_' + l.id, ...['gancho', 'inter', 'cierre'].map(p => `aud_lote_${l.id}_${p}`),
+    ...qs.flatMap(t => ['pregunta', 'respuesta', 'dato'].map(p => `aud_${t.id}_${p}`))];
+  for (const k of claves) { try { await idb.del(k); } catch (e) {} }
+  trivias = trivias.filter(t => t.lote !== l.id);
+  lotes = lotes.filter(x => x.id !== l.id);
+}
 const nombreVideo = l => `trivia_${slug(l.tema)}_${l.id}.${String(l.videoTipo).includes('webm') ? 'webm' : 'mp4'}`;
 function textoRed(l, red) {
   if (red === 'youtube') return [l.txt_youtube_titulo, l.txt_youtube].filter(Boolean).join('\n\n');
@@ -1429,9 +1441,16 @@ document.addEventListener('click', async e => {
     case 'aprobarVideo': l.estado = 'aprobado'; if (!l.txt_tiktok && !l.txt_youtube_titulo) { try { await regenerarTextos(l); } catch (err) {} } break;
     case 'volverEditar':
       l.estado = ''; preguntasDe(l.id, 'texto_aprobado').forEach(x => x.estado = 'pendiente_texto'); break;
-    case 'descartar':
-      if (!confirm('¿Descartar este video y su tema?')) return;
-      l.estado = 'rechazado'; await idb.del('vid_lote_' + l.id); break;
+    case 'eliminar':
+      if (!confirm(`¿Eliminar "${l.tema}" por completo?\n\nSe borran sus preguntas, voces, video, textos y métricas de este dispositivo. No se puede deshacer.`)) return;
+      await eliminarLote(l); break;
+    case 'quitarPub': {
+      const nom = (REDES.find(x => x.k === red) || {}).n;
+      if (!confirm(`¿Quitar la publicación de "${l.tema}" en ${nom}?\n\nSe borran sus métricas de esa red y vuelve a quedar pendiente en Publicar.`)) return;
+      ['pub_', 'vistas_', 'likes_', 'com_'].forEach(p => l[p + red] = '');
+      if (!publicadoEn(l).length) l.estado = 'aprobado';
+      break;
+    }
     // Publicar
     case 'compartir': await compartir(l, red); return;
     case 'descargar': await descargar(l); return;
