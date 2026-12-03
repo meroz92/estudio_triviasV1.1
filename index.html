@@ -21,6 +21,8 @@ main{max-width:860px;margin:0 auto;padding:14px}
 main>section{display:none}main>section.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .grupo{border-left:4px solid var(--accent)}
+.red{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
+.red.hecho{border-color:#16a34a88;background:#16a34a12}
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 input,select,textarea{width:100%;background:#0f1428;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px;font-size:15px;font-family:inherit}
 input[type=color]{padding:2px;height:42px}
@@ -29,12 +31,14 @@ input[type=range]{padding:0}
 textarea{min-height:70px;resize:vertical}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.chk{display:flex;flex-wrap:wrap;gap:4px 16px}.chk label{display:flex;align-items:center;margin:4px 0;color:var(--text);font-size:14px}
 button.b{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:600;cursor:pointer}
 button.b.sec{background:#2b3252}button.b.ok{background:#16a34a}button.b.bad{background:#b91c1c}
+button.b.mini{padding:6px 10px;font-size:13px}
 button.b:disabled{opacity:.5;cursor:default}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#ffffff14;margin:0 4px 4px 0}
-.pill.alta{background:#22c55e44}.pill.media{background:#f59e0b44}.pill.baja,.pill.REVISAR{background:#ef444466}
+.pill.alta{background:#22c55e44}.pill.media{background:#f59e0b44}.pill.baja,.pill.REVISAR{background:#ef444466}.pill.okp{background:#16a34a55}
 .q{font-weight:700;font-size:16px;margin:6px 0}
 .gancho{font-size:14px;color:var(--warn)}
 .opt{font-size:14px;padding:3px 0;color:var(--muted)}.opt.c{color:#4ade80;font-weight:700}
@@ -46,6 +50,7 @@ canvas.lienzo{width:100%;max-width:270px;aspect-ratio:9/16;border-radius:12px;ba
 .vgrid{display:grid;grid-template-columns:minmax(0,280px) 1fr;gap:14px;align-items:start}
 .fondoMini{width:72px;aspect-ratio:9/16;border-radius:8px;background:#000 center/cover;border:1px solid var(--line);flex:0 0 auto}
 .flex{display:flex;gap:12px;align-items:flex-start}
+.barra{height:8px;background:#ffffff14;border-radius:4px;overflow:hidden;margin-top:8px}.barra div{height:100%;background:var(--ok);width:0}
 @media (max-width:600px){.vgrid{grid-template-columns:1fr}.row3{grid-template-columns:1fr 1fr}}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}td input{padding:6px;font-size:13px;min-width:64px}
 .vacio{color:var(--muted);text-align:center;padding:24px}
@@ -74,7 +79,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
 <section id="tab-generar" class="on">
   <div class="card">
     <h2>Nuevo video de trivia</h2>
-    <p class="small">Cada lote es un tema y se convierte en <b>un solo video</b> con todas sus preguntas.</p>
+    <p class="small">Cada tema se convierte en <b>un solo video</b>. Claude escribe las preguntas, el gancho, la frase intermedia, el cierre en bucle y los textos para cada red; todo se puede editar.</p>
     <label>Tema</label>
     <input id="gTema" placeholder="Ej. Historia de México, fútbol, ciencia, películas de los 90">
     <div class="row">
@@ -89,7 +94,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
         <select id="gDificultad"><option>variada</option><option>fácil</option><option>media</option><option>difícil</option></select></div>
     </div>
     <label>Preguntas en el video</label>
-    <input id="gCantidad" type="number" min="1" max="15" value="5">
+    <input id="gCantidad" type="number" min="1" max="12" value="5">
     <p class="small" id="gDuracion"></p>
     <div class="btns"><button class="b" id="btnGenerar">✨ Generar y verificar con Claude</button></div>
     <div class="log" id="gLog"></div>
@@ -114,11 +119,12 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
     <div class="vgrid">
       <canvas id="lienzo" class="lienzo" width="1080" height="1920"></canvas>
       <div>
-        <p class="small">Cada video se graba en tiempo real (un video de 5 preguntas dura de 1.5 a 2 minutos). Deja esta pestaña visible mientras se graba.</p>
+        <p class="small" id="motorInfo"></p>
         <label><input type="checkbox" data-cfg="conVoz"> Narrar con voz de ElevenLabs</label>
         <p class="small" style="margin:2px 0 0 24px">Sin voz: solo texto y efectos; cada escena dura lo necesario para leerla y no gasta créditos.</p>
-        <label><input type="checkbox" data-cfg="escuchar"> Escuchar el audio mientras se graba</label>
+        <label><input type="checkbox" data-cfg="escuchar"> Escuchar el audio mientras se graba (solo en modo de respaldo)</label>
         <div class="btns"><button class="b" id="btnCrearTodos">🎥 Crear todos los videos listos</button></div>
+        <div class="barra"><div id="progreso"></div></div>
         <div class="small" id="usoVideos" style="margin-top:10px"></div>
         <div class="log" id="vLog"></div>
       </div>
@@ -133,8 +139,9 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
 <!-- ============ PUBLICAR ============ -->
 <section id="tab-publicar">
   <div class="card">
-    <h2>Listos para TikTok</h2>
-    <p class="small">En el celular, <b>Compartir</b> manda el video directo a TikTok. Al publicar: activa la etiqueta de <b>contenido generado por IA</b> y agrega un sonido en tendencia.</p>
+    <h2>Publicar en tus redes</h2>
+    <p class="small">El mismo video sirve para todas; cambia el texto. Cada botón <b>Compartir</b> copia el texto de esa red y abre el menú para enviar el video. Al publicar, activa la etiqueta de <b>contenido generado por IA</b>.</p>
+    <p class="small">Si una app no acepta el video desde Compartir: usa <b>Descargar</b> y súbelo desde la galería dentro de la app.</p>
   </div>
   <div id="listaPublicar"></div>
 </section>
@@ -142,8 +149,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
 <!-- ============ MÉTRICAS ============ -->
 <section id="tab-metricas">
   <div class="card">
-    <h2>Métricas por video</h2>
-    <p class="small">Copia las cifras desde TikTok Studio. Se guardan solas al escribirlas.</p>
+    <h2>Métricas por video y red</h2>
+    <p class="small">Copia las cifras de cada app. Se guardan solas al escribirlas.</p>
     <div style="overflow-x:auto"><table id="tablaMetricas"></table></div>
     <div class="btns"><button class="b" id="btnAnalizar">📊 Analizar con Claude</button></div>
     <div class="log" id="mRes" style="max-height:none;color:var(--text);font-family:inherit;font-size:14px"></div>
@@ -165,19 +172,43 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
   </div>
 
   <div class="card">
+    <h2>Redes donde publicas</h2>
+    <div class="chk">
+      <label><input type="checkbox" data-red="tiktok"> TikTok</label>
+      <label><input type="checkbox" data-red="youtube"> YouTube Shorts</label>
+      <label><input type="checkbox" data-red="instagram"> Instagram Reels</label>
+      <label><input type="checkbox" data-red="facebook"> Facebook Reels</label>
+    </div>
+    <p class="small">Recomendado para empezar: TikTok y YouTube Shorts. Agrega Instagram y Facebook cuando ya publiques con constancia.</p>
+  </div>
+
+  <div class="card">
     <h2>Estilo del video</h2>
     <div class="row">
-      <div><label>Tu usuario de TikTok</label><input data-cfg="handle"></div>
+      <div><label>Tu usuario</label><input data-cfg="handle"></div>
       <div><label>Segundos de cuenta regresiva</label><input type="number" min="3" max="10" data-cfg="cuenta"></div>
     </div>
-    <label>Frase intermedia (valor inicial de cada video; se puede cambiar en cada uno)</label>
-    <input data-cfg="fraseIntermedia">
+    <div class="row">
+      <div><label>Color del usuario</label><input type="color" data-cfg="handleColor"></div>
+      <div><label>Fondo del usuario</label>
+        <select data-cfg="handleFondo">
+          <option value="oscuro">Pastilla oscura</option>
+          <option value="claro">Pastilla clara</option>
+          <option value="acento">Pastilla color acento</option>
+          <option value="ninguno">Sin fondo (con sombra)</option>
+        </select></div>
+    </div>
     <label>¿Dónde aparece la frase intermedia?</label>
     <select data-cfg="intermediaModo">
       <option value="mitad">Una vez, a la mitad del video</option>
       <option value="todas">Entre todas las preguntas</option>
     </select>
-    <label>Frase de cierre (solo al final del video)</label><input data-cfg="cta">
+    <label><input type="checkbox" data-cfg="bucle"> Cierre en bucle: el final se funde con el inicio para que el video se repita sin corte</label>
+    <label>Frases por defecto (cuando Claude no sugiere una)</label>
+    <div class="row">
+      <input data-cfg="fraseIntermedia" placeholder="Frase intermedia">
+      <input data-cfg="cta" placeholder="Frase de cierre">
+    </div>
 
     <label>Fondo inicial de cada video</label>
     <select data-cfg="fondoModo">
@@ -189,7 +220,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
       <div><label>Fondo 2</label><input type="color" data-cfg="color2"></div>
       <div><label>Acento</label><input type="color" data-cfg="acento"></div>
     </div>
-    <label>Oscurecer el fondo del tema para que se lea el texto: <b id="oscVal"></b></label>
+    <label>Oscurecer el fondo del tema: <b id="oscVal"></b></label>
     <input type="range" min="0" max="0.75" step="0.05" data-cfg="oscurecer">
     <canvas id="lienzoEstilo" class="lienzo" width="1080" height="1920"></canvas>
     <div class="btns"><button class="b sec" id="btnVistaEstilo">▶ Vista previa (sin voz, no graba)</button></div>
@@ -243,7 +274,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
 
   <div class="card">
     <h2>Respaldo en archivo</h2>
-    <p class="small">Guarda textos, videos (sus datos) y métricas. No incluye audios, fondos ni archivos de video.</p>
+    <p class="small">Guarda textos, datos de los videos y métricas. No incluye audios, fondos ni archivos de video.</p>
     <div class="btns">
       <button class="b sec" id="btnExportar">Exportar JSON</button>
       <button class="b sec" id="btnImportar">Importar JSON</button>
@@ -263,6 +294,15 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const nuevoId = () => Math.random().toString(36).slice(2, 10);
 const mesActual = () => new Date().toISOString().slice(0, 7);
 const slug = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const pausa = ms => new Promise(r => setTimeout(r, ms));
+const MUXER_URL = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/+esm';
+
+const REDES = [
+  { k: 'tiktok', n: 'TikTok' },
+  { k: 'youtube', n: 'YouTube Shorts' },
+  { k: 'instagram', n: 'Instagram Reels' },
+  { k: 'facebook', n: 'Facebook Reels' }
+];
 
 /* =========================================================
    Configuración (localStorage)
@@ -272,16 +312,19 @@ const CFG_DEF = {
   elevenKey: '', voiceId: '', voiceName: '', ttsModel: 'eleven_multilingual_v2', limite: 30000,
   uso: { mes: '', chars: 0 }, conVoz: false,
   tema: 'Historia de México', formato: 'cuenta regresiva', cantidad: 5, dificultad: 'variada',
-  cuenta: 5, handle: '@tu_usuario',
-  fraseIntermedia: '¿Cuántas llevas? Cuéntalas 👇', intermediaModo: 'mitad',
-  cta: '¿Cuántas acertaste? Déjalo en los comentarios',
+  cuenta: 5, handle: '@tu_usuario', handleColor: '#ffffff', handleFondo: 'oscuro',
+  fraseIntermedia: 'Vas a la mitad: ¿cuántas llevas?', intermediaModo: 'mitad',
+  cta: 'Comenta cuántas acertaste… y recuerda que', bucle: true,
   fondoModo: 'predeterminado', oscurecer: 0.35,
   color1: '#1e1b4b', color2: '#7c3aed', acento: '#facc15',
+  redes: { tiktok: true, youtube: true, instagram: false, facebook: false },
   sheetsUrl: '', autoSync: false, escuchar: false
 };
 let cfg = Object.assign({}, CFG_DEF, JSON.parse(localStorage.getItem('tt_cfg') || '{}'));
+cfg.redes = Object.assign({}, CFG_DEF.redes, cfg.redes);
 function saveCfg() { localStorage.setItem('tt_cfg', JSON.stringify(cfg)); }
 function usoMes() { return cfg.uso && cfg.uso.mes === mesActual() ? cfg.uso.chars : 0; }
+const redesActivas = () => REDES.filter(r => cfg.redes[r.k]);
 
 /* =========================================================
    Almacenamiento (IndexedDB)
@@ -326,12 +369,17 @@ const buscarT = id => trivias.find(t => t.id === id);
 const buscarL = id => lotes.find(l => l.id === id);
 const preguntasDe = (loteId, estado) => trivias.filter(t => t.lote === loteId && (!estado || t.estado === estado));
 function nuevoLote(datos) {
-  return Object.assign({
+  const base = {
     id: nuevoId(), creado: new Date().toISOString(), tema: '', formato: '', dificultad: '',
-    gancho: '', descripcion: '', fraseIntermedia: cfg.fraseIntermedia, fondoModo: cfg.fondoModo,
-    estado: '', notas: '', fechaPub: '', vistas: '', likes: '', comentarios: '', videoTipo: '', duracion: ''
-  }, datos);
+    gancho: '', fraseIntermedia: cfg.fraseIntermedia, cierre: cfg.cta, fondoModo: cfg.fondoModo,
+    estado: '', notas: '', duracion: '', videoTipo: '', videoCodec: '',
+    txt_tiktok: '', txt_youtube_titulo: '', txt_youtube: '', txt_instagram: '', txt_facebook: ''
+  };
+  REDES.forEach(r => { base['pub_' + r.k] = ''; base['vistas_' + r.k] = ''; base['likes_' + r.k] = ''; base['com_' + r.k] = ''; });
+  return Object.assign(base, datos);
 }
+const publicadoEn = l => REDES.filter(r => l['pub_' + r.k]);
+const pendientesDe = l => redesActivas().filter(r => !l['pub_' + r.k]);
 
 /* =========================================================
    Claude
@@ -367,17 +415,29 @@ const GUIA_FORMATO = {
   'adivina con emojis': 'Cada "pregunta" es una pregunta corta seguida de 3 a 5 emojis que representan la respuesta (ej. "¿Qué película es? 🦁👑🌅"). 4 opciones.',
   'niveles de dificultad': 'Ordena las preguntas de la más fácil a la más difícil; "dificultad" de cada una indica su nivel (fácil, media, difícil, experto). 4 opciones.'
 };
+const GUIA_TEXTOS = `"textos": {
+  "tiktok": "descripción de máximo 300 caracteres con una pregunta al público y 3 a 5 hashtags",
+  "youtubeTitulo": "título de máximo 90 caracteres con palabras que la gente busca, que termine con #shorts",
+  "youtube": "descripción de 2 a 3 líneas con 3 hashtags",
+  "instagram": "texto conversacional de 2 a 4 líneas que invite a comentar el puntaje, con 5 a 8 hashtags",
+  "facebook": "texto conversacional de 2 a 3 líneas que invite a comentar el puntaje y etiquetar a alguien, con 2 o 3 hashtags"
+}`;
+function aplicarTextos(l, tx) {
+  if (!tx) return;
+  l.txt_tiktok = tx.tiktok || l.txt_tiktok; l.txt_youtube_titulo = tx.youtubeTitulo || l.txt_youtube_titulo;
+  l.txt_youtube = tx.youtube || l.txt_youtube; l.txt_instagram = tx.instagram || l.txt_instagram; l.txt_facebook = tx.facebook || l.txt_facebook;
+}
 
 function estimarDuracion(n) {
-  const porPregunta = 1.1 + 5 + (Number(cfg.cuenta) || 5) + 2.5 + 6;
-  const s = Math.round(2.5 + n * porPregunta + 2.5 + 2);
+  const porPregunta = 1.2 + 5 + (Number(cfg.cuenta) || 5) + 2.4 + 6;
+  const s = Math.round(2.6 + n * porPregunta + 2.4 + 4);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
 async function generarLote() {
   const tema = $('#gTema').value.trim();
   const formato = $('#gFormato').value;
-  const cantidad = Math.max(1, Math.min(15, +$('#gCantidad').value || 5));
+  const cantidad = Math.max(1, Math.min(12, +$('#gCantidad').value || 5));
   const dificultad = $('#gDificultad').value;
   if (!tema) return alert('Escribe un tema.');
   Object.assign(cfg, { tema, formato, cantidad, dificultad }); saveCfg();
@@ -388,22 +448,31 @@ async function generarLote() {
   try {
     const previas = trivias.filter(t => t.tema === tema).slice(-100).map(t => t.pregunta);
     log(`Pidiendo ${cantidad} preguntas sobre "${tema}" a Claude…`);
-    const prompt = `Eres guionista de videos de trivia para TikTok en español de México.
+    const prompt = `Eres guionista de videos de trivia para TikTok, YouTube Shorts, Instagram y Facebook, en español de México.
 Vas a escribir UN video con ${cantidad} preguntas sobre "${tema}". Formato: ${formato}. ${GUIA_FORMATO[formato]}
 Dificultad: ${dificultad === 'variada' ? 'mezcla fácil, media y difícil, de menor a mayor' : dificultad}.
-Reglas:
+Reglas de las preguntas:
 - Datos verificables, sin ambigüedad y con una sola respuesta correcta.
 - "pregunta": máximo 90 caracteres. Cada opción: máximo 28 caracteres.
 - "dato": dato curioso relacionado, cierto, de máximo 130 caracteres, que suene bien leído en voz alta.
 - Reparte la respuesta correcta entre A, B, C y D.
 - No repitas ni parafrasees estas preguntas: ${JSON.stringify(previas)}
-Además:
-- "gancho": frase de máximo 45 caracteres para abrir el video, que invite a contar aciertos (ej. "${cantidad} preguntas: ¿cuántas aciertas?").
-- "descripcion": texto para la publicación de TikTok con una pregunta al público y 3 a 5 hashtags.
-Responde SOLO con un objeto JSON: {"gancho":"","descripcion":"","trivias":[{"pregunta":"","a":"","b":"","c":"","d":"","correcta":"A","dificultad":"","dato":""}]}`;
-    const res = parseJSON(await claude(prompt, 8000));
+Frases del video (todas sugerencias que el usuario puede editar):
+- "gancho": máximo 45 caracteres, abre el video e invita a contar aciertos (ej. "solo el 1% acierta estas ${cantidad} preguntas"). Debe entenderse sola.
+- "fraseIntermedia": máximo 50 caracteres, para la mitad del video, que reactive la atención (ej. "Vas a la mitad: ¿cuántas llevas?").
+- "cierre": máximo 80 caracteres. Invita a comentar el puntaje y está escrita para que, cuando el video se repita, EMPALME con el gancho como una sola oración continua (efecto bucle). Ej.: cierre "Comenta tu puntaje… y si fallaste alguna, no te sientas mal, porque" → gancho "solo el 1% acierta estas ${cantidad} preguntas". No termines el cierre con punto final.
+Textos para publicar:
+${GUIA_TEXTOS}
+Responde SOLO con un objeto JSON: {"gancho":"","fraseIntermedia":"","cierre":"","textos":{"tiktok":"","youtubeTitulo":"","youtube":"","instagram":"","facebook":""},"trivias":[{"pregunta":"","a":"","b":"","c":"","d":"","correcta":"A","dificultad":"","dato":""}]}`;
+    const res = parseJSON(await claude(prompt, 10000));
     const items = Array.isArray(res) ? res : (res.trivias || []);
-    const lote = nuevoLote({ tema, formato, dificultad, gancho: res.gancho || `${items.length} preguntas: ¿cuántas aciertas?`, descripcion: res.descripcion || '' });
+    const lote = nuevoLote({
+      tema, formato, dificultad,
+      gancho: res.gancho || `${items.length} preguntas: ¿cuántas aciertas?`,
+      fraseIntermedia: res.fraseIntermedia || cfg.fraseIntermedia,
+      cierre: res.cierre || cfg.cta
+    });
+    aplicarTextos(lote, res.textos);
     const nuevos = items.map(q => ({
       id: nuevoId(), lote: lote.id, creado: new Date().toISOString(), tema, formato,
       dificultad: q.dificultad || dificultad,
@@ -417,6 +486,7 @@ Responde SOLO con un objeto JSON: {"gancho":"","descripcion":"","trivias":[{"pre
     await guardar();
     const revisar = nuevos.filter(t => t.confianza === 'REVISAR' || t.confianza === 'baja').length;
     log(`Listo. ${revisar} necesitan atención especial. Revísalas en la pestaña Textos.`);
+    log(`Gancho: ${lote.gancho}\nFrase intermedia: ${lote.fraseIntermedia}\nCierre: ${lote.cierre}`);
     if (lote.fondoModo === 'tema' && !(await idb.get(claveFondo(tema)))) {
       log('Generando la ilustración de fondo del tema…');
       try { await generarFondo(tema); log('Fondo listo.'); pintarVideos(); } catch (e) { log('No se pudo generar el fondo: ' + e.message); }
@@ -441,6 +511,26 @@ Responde SOLO con un arreglo JSON: [{"i":0,"correcta":"A","confianza":"alta|medi
     t.confianza = coincide ? (v.confianza || 'media') : 'REVISAR';
     t.comentarioIA = (coincide ? '' : `La verificación eligió ${elegida}. `) + (v.comentario || '');
   });
+}
+
+async function regenerarTextos(l) {
+  const qs = preguntasDe(l.id).filter(t => t.estado !== 'rechazado').map(t => t.pregunta);
+  const res = parseJSON(await claude(`Escribe los textos para publicar un video de trivia sobre "${l.tema}" (formato ${l.formato}, ${qs.length} preguntas) en cuatro redes, en español de México.
+Gancho del video: "${l.gancho}". Preguntas: ${JSON.stringify(qs)}
+No reveles las respuestas.
+Responde SOLO con un objeto JSON: {${GUIA_TEXTOS}}`, 2000));
+  aplicarTextos(l, res.textos || res);
+}
+
+async function sugerirFrases(l) {
+  const res = parseJSON(await claude(`Video de trivia en español de México sobre "${l.tema}" con ${preguntasDe(l.id, 'texto_aprobado').length || 5} preguntas.
+Gancho actual: "${l.gancho}".
+Sugiere:
+- "fraseIntermedia": máximo 50 caracteres, para la mitad del video, que reactive la atención.
+- "cierre": máximo 80 caracteres; invita a comentar el puntaje y EMPALMA con el gancho actual como una sola oración continua cuando el video se repite (efecto bucle). Sin punto final.
+Responde SOLO con un objeto JSON: {"fraseIntermedia":"","cierre":""}`, 600));
+  if (res.fraseIntermedia) l.fraseIntermedia = res.fraseIntermedia;
+  if (res.cierre) l.cierre = res.cierre;
 }
 
 /* =========================================================
@@ -486,7 +576,7 @@ Requisitos:
 - Usa formas simples y gradientes; máximo 150 elementos.
 Responde SOLO con el código SVG.`;
   const svg = limpiarSVG(await claude(prompt, 16000));
-  await imagenSVG(svg); // comprueba que se pueda dibujar
+  await imagenSVG(svg);
   await idb.set(key, svg);
   return svg;
 }
@@ -521,6 +611,10 @@ function textosVoz(t) {
     dato: sinEmojis(t.dato)
   };
 }
+function frasesLote(l, preguntas) {
+  const N = preguntas.length;
+  return { gancho: sinEmojis(l.gancho), inter: N > 1 ? sinEmojis(l.fraseIntermedia) : '', cierre: sinEmojis(l.cierre) };
+}
 async function vozCache(key, texto, log, etiqueta) {
   if (!texto) return null;
   const c = await idb.get(key);
@@ -530,8 +624,14 @@ async function vozCache(key, texto, log, etiqueta) {
   await idb.set(key, { texto, blob });
   return blob;
 }
-async function audiosLote(lote, preguntas, log) {
-  const out = { gancho: await vozCache(`aud_lote_${lote.id}_gancho`, sinEmojis(lote.gancho), log, 'gancho'), q: [] };
+async function audiosLote(l, preguntas, log) {
+  const f = frasesLote(l, preguntas);
+  const out = {
+    gancho: await vozCache(`aud_lote_${l.id}_gancho`, f.gancho, log, 'gancho'),
+    inter: await vozCache(`aud_lote_${l.id}_inter`, f.inter, log, 'frase intermedia'),
+    cierre: await vozCache(`aud_lote_${l.id}_cierre`, f.cierre, log, 'cierre'),
+    q: []
+  };
   for (const [i, t] of preguntas.entries()) {
     const tx = textosVoz(t), a = {};
     for (const parte of ['pregunta', 'respuesta', 'dato']) a[parte] = await vozCache(`aud_${t.id}_${parte}`, tx[parte], log, `pregunta ${i + 1}, ${parte}`);
@@ -539,37 +639,42 @@ async function audiosLote(lote, preguntas, log) {
   }
   return out;
 }
-async function creditosPendientes(lote, preguntas) {
+async function creditosPendientes(l, preguntas) {
   let n = 0;
   const contar = async (key, texto) => { if (!texto) return; const c = await idb.get(key); if (!(c && c.texto === texto)) n += texto.length; };
-  await contar(`aud_lote_${lote.id}_gancho`, sinEmojis(lote.gancho));
+  const f = frasesLote(l, preguntas);
+  await contar(`aud_lote_${l.id}_gancho`, f.gancho);
+  await contar(`aud_lote_${l.id}_inter`, f.inter);
+  await contar(`aud_lote_${l.id}_cierre`, f.cierre);
   for (const t of preguntas) { const tx = textosVoz(t); for (const p of ['pregunta', 'respuesta', 'dato']) await contar(`aud_${t.id}_${p}`, tx[p]); }
   return Math.ceil(n * factorCreditos());
 }
 
 /* =========================================================
-   Plan del video: intro → (transición → pregunta [→ frase intermedia]) × N → cierre
+   Plan del video: intro → (transición → pregunta [→ frase intermedia]) × N → cierre (→ bucle)
    ========================================================= */
-const lectura = texto => texto ? Math.max(1, sinEmojis(texto).length / 15) : 0; // ~15 caracteres por segundo
-function construirPlan(lote, preguntas, dur) {
+const FUNDIDO = 0.7; // segundos finales en los que el cierre se funde con el inicio
+const lectura = texto => texto ? Math.max(1, sinEmojis(texto).length / 15) : 0;
+function construirPlan(l, preguntas, dur) {
   const segs = []; let acc = 0;
   const add = (tipo, d, extra) => { segs.push(Object.assign({ tipo, ini: acc, dur: d }, extra)); acc += d; };
   const N = preguntas.length, cuenta = Number(cfg.cuenta) || 5, mitad = Math.floor((N - 1) / 2);
-  const frase = String(lote.fraseIntermedia ?? cfg.fraseIntermedia ?? '').trim();
+  const frase = String(l.fraseIntermedia ?? '').trim();
   add('intro', Math.max(2.4, dur.gancho + 0.6));
   preguntas.forEach((t, i) => {
     const d = dur.q[i];
     add('trans', 1.2, { i });
     const C = Math.max(2, d.pregunta + 0.5), D = C + cuenta, E = D + Math.max(2.2, d.respuesta + 0.6);
     add('q', E + Math.max(2.5, d.dato + 0.8), { i, T: { B: 0, C, D, E } });
-    if (i < N - 1 && frase && (cfg.intermediaModo === 'todas' || i === mitad)) add('inter', 2.2, { frase });
+    if (i < N - 1 && frase && (cfg.intermediaModo === 'todas' || i === mitad)) add('inter', Math.max(2.2, dur.inter + 0.6), { frase });
   });
-  add('cierre', 2.8);
+  add('cierre', Math.max(2.8, dur.cierre + 0.4) + (cfg.bucle ? FUNDIDO : 0.6));
   return { segs, total: acc, N };
 }
-function duracionesSinVoz(lote, preguntas) {
+function duracionesSinVoz(l, preguntas) {
+  const f = frasesLote(l, preguntas);
   return {
-    gancho: lectura(lote.gancho),
+    gancho: lectura(f.gancho), inter: lectura(f.inter), cierre: lectura(f.cierre) + 0.6,
     q: preguntas.map(t => { const tx = textosVoz(t); return { pregunta: lectura(tx.pregunta), respuesta: 1.6, dato: lectura(tx.dato) }; })
   };
 }
@@ -577,7 +682,7 @@ function duracionesSinVoz(lote, preguntas) {
 /* =========================================================
    Dibujo (canvas 1080 x 1920)
    ========================================================= */
-const W = 1080, H = 1920, X0 = 60, X1 = 900, CX = (X0 + X1) / 2;
+const W = 1080, H = 1920, X0 = 60, X1 = 900, CX = (X0 + X1) / 2, CW = W / 2;
 const FONT = 'Montserrat, system-ui, sans-serif';
 const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
@@ -620,28 +725,38 @@ function dibujarFondo(ctx, tt, img) {
   ctx.beginPath(); ctx.arc(980, 260 + Math.sin(tt) * 20, 260, 0, 7); ctx.fill();
   ctx.beginPath(); ctx.arc(80, 1650 + Math.cos(tt) * 20, 300, 0, 7); ctx.fill();
 }
+function dibujarUsuario(ctx, x, y, tam) {
+  ctx.save();
+  ctx.font = `800 ${tam}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(cfg.handle).width + tam * 1.1, h = tam * 1.7;
+  const fondo = { oscuro: 'rgba(0,0,0,0.55)', claro: 'rgba(255,255,255,0.9)', acento: cfg.acento }[cfg.handleFondo];
+  if (fondo) { rr(ctx, x - w / 2, y - h / 2, w, h, h / 2); ctx.fillStyle = fondo; ctx.fill(); }
+  else { ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3; }
+  ctx.fillStyle = cfg.handleColor || '#fff';
+  ctx.fillText(cfg.handle, x, y + 2);
+  ctx.restore();
+}
 function dibujarCabecera(ctx, tema, progreso) {
+  dibujarUsuario(ctx, CW, 92, 44);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `600 34px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  ctx.fillText(cfg.handle, CX, 100);
-  ctx.font = `800 32px ${FONT}`;
+  ctx.font = `800 40px ${FONT}`;
   const txt = String(tema || '').toUpperCase() + (progreso ? '  ·  ' + progreso : '');
-  const tw = Math.min(ctx.measureText(txt).width + 60, X1 - X0);
-  rr(ctx, CX - tw / 2, 150, tw, 64, 32); ctx.fillStyle = cfg.acento; ctx.fill();
-  ctx.fillStyle = '#111'; ctx.fillText(txt, CX, 183, tw - 40);
+  const tw = Math.min(ctx.measureText(txt).width + 72, W - 120);
+  rr(ctx, CW - tw / 2, 150, tw, 80, 40); ctx.fillStyle = cfg.acento; ctx.fill();
+  ctx.fillStyle = '#111'; ctx.fillText(txt, CW, 192, tw - 48);
 }
 
 function dibujarPregunta(ctx, t, lt, T) {
-  rr(ctx, X0, 390, X1 - X0, 400, 36); ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fill();
-  textoCentrado(ctx, t.pregunta, CX, 590, X1 - X0 - 80, 340, 72, 40, '#fff');
+  rr(ctx, X0, 400, X1 - X0, 400, 36); ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fill();
+  textoCentrado(ctx, t.pregunta, CX, 600, X1 - X0 - 80, 340, 72, 40, '#fff');
 
   if (lt >= T.C && lt < T.D) {
     const rest = T.D - lt, n = Math.max(1, Math.ceil(rest)), frac = rest / (T.D - T.C);
-    ctx.beginPath(); ctx.arc(CX, 300, 62, 0, 7); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill();
-    ctx.beginPath(); ctx.arc(CX, 300, 62, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+    ctx.beginPath(); ctx.arc(CW, 316, 60, 0, 7); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(CW, 316, 60, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
     ctx.strokeStyle = cfg.acento; ctx.lineWidth = 12; ctx.stroke();
-    ctx.font = `800 64px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
-    ctx.fillText(String(n), CX, 303);
+    ctx.font = `800 62px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(n), CW, 319);
   }
 
   const letras = ['A', 'B', 'C', 'D'].filter(L => t[L.toLowerCase()]);
@@ -649,7 +764,7 @@ function dibujarPregunta(ctx, t, lt, T) {
   if (lt < T.E) {
     const revel = lt >= T.D;
     letras.forEach((L, i) => {
-      const y = 840 + i * 144, ok = L === t.correcta;
+      const y = 850 + i * 144, ok = L === t.correcta;
       const p = ease((lt - T.B - i * 0.12) / 0.35), dx = (1 - p) * 80;
       ctx.save();
       ctx.globalAlpha = p * (revel && !ok ? 0.45 : 1);
@@ -670,32 +785,40 @@ function dibujarPregunta(ctx, t, lt, T) {
   } else {
     const p = ease((lt - T.E) / 0.4), L = t.correcta;
     ctx.save(); ctx.globalAlpha = p;
-    rr(ctx, X0, 840, X1 - X0, 560, 36); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill();
+    rr(ctx, X0, 850, X1 - X0, 560, 36); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `800 44px ${FONT}`; ctx.fillStyle = '#4ade80';
-    ctx.fillText(`✓ ${esVF ? '' : L + ') '}${t[L.toLowerCase()] || ''}`, CX, 920, X1 - X0 - 60);
+    ctx.fillText(`✓ ${esVF ? '' : L + ') '}${t[L.toLowerCase()] || ''}`, CX, 930, X1 - X0 - 60);
     ctx.font = `800 38px ${FONT}`; ctx.fillStyle = cfg.acento;
-    ctx.fillText('💡 DATO CURIOSO', CX, 1000);
-    textoCentrado(ctx, t.dato, CX, 1190, X1 - X0 - 80, 300, 50, 32, '#fff', 600);
+    ctx.fillText('💡 DATO CURIOSO', CX, 1010);
+    textoCentrado(ctx, t.dato, CX, 1200, X1 - X0 - 80, 300, 50, 32, '#fff', 600);
     ctx.restore();
   }
 }
 
-function dibujarFrame(ctx, lote, preguntas, plan, tt, img) {
+function dibujarIntro(ctx, l, plan, lt) {
+  ctx.save();
+  if (cfg.bucle) {
+    const s = 1 + 0.025 * Math.sin(lt * 3);
+    ctx.translate(CX, 880); ctx.scale(s, s);
+  } else {
+    const p = ease(lt / 0.45);
+    ctx.globalAlpha *= p; ctx.translate(CX, 880); ctx.scale(0.7 + 0.3 * p, 0.7 + 0.3 * p);
+  }
+  textoCentrado(ctx, l.gancho || '¿Cuántas aciertas?', 0, 0, X1 - X0, 640, 110, 60, '#fff');
+  ctx.font = `800 48px ${FONT}`; ctx.fillStyle = cfg.acento; ctx.textAlign = 'center';
+  ctx.fillText(`${plan.N} ${plan.N === 1 ? 'pregunta' : 'preguntas'}`, 0, 420);
+  ctx.restore();
+}
+
+function dibujarFrame(ctx, l, preguntas, plan, tt, img) {
   dibujarFondo(ctx, tt, img);
   const seg = plan.segs.find(s => tt < s.ini + s.dur) || plan.segs[plan.segs.length - 1];
   const lt = tt - seg.ini;
-  dibujarCabecera(ctx, lote.tema, seg.i != null ? `${seg.i + 1}/${plan.N}` : '');
+  dibujarCabecera(ctx, l.tema, seg.i != null ? `${seg.i + 1}/${plan.N}` : '');
   ctx.save();
   switch (seg.tipo) {
-    case 'intro': {
-      const p = ease(lt / 0.45);
-      ctx.globalAlpha = p; ctx.translate(CX, 880); ctx.scale(0.7 + 0.3 * p, 0.7 + 0.3 * p);
-      textoCentrado(ctx, lote.gancho || '¿Cuántas aciertas?', 0, 0, X1 - X0, 640, 110, 60, '#fff');
-      ctx.font = `800 48px ${FONT}`; ctx.fillStyle = cfg.acento;
-      ctx.fillText(`${plan.N} ${plan.N === 1 ? 'pregunta' : 'preguntas'}`, 0, 420);
-      break;
-    }
+    case 'intro': dibujarIntro(ctx, l, plan, lt); break;
     case 'trans': {
       const entra = ease(lt / 0.35), sale = ease((lt - (seg.dur - 0.3)) / 0.3);
       const x = CX + (1 - entra) * 420 - sale * 420;
@@ -705,12 +828,10 @@ function dibujarFrame(ctx, lote, preguntas, plan, tt, img) {
       ctx.font = `800 260px ${FONT}`; ctx.fillStyle = cfg.acento; ctx.fillText(String(seg.i + 1), x, 960);
       ctx.font = `800 56px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillText(`de ${plan.N}`, x, 1150);
       const dif = preguntas[seg.i].dificultad;
-      if (lote.formato === 'niveles de dificultad' && dif) { ctx.font = `600 44px ${FONT}`; ctx.fillText(`Nivel: ${dif}`, x, 1240); }
+      if (l.formato === 'niveles de dificultad' && dif) { ctx.font = `600 44px ${FONT}`; ctx.fillText(`Nivel: ${dif}`, x, 1240); }
       break;
     }
-    case 'q':
-      dibujarPregunta(ctx, preguntas[seg.i], lt, seg.T);
-      break;
+    case 'q': dibujarPregunta(ctx, preguntas[seg.i], lt, seg.T); break;
     case 'inter': {
       const p = ease(lt / 0.35), s = 0.85 + 0.15 * p;
       ctx.globalAlpha = p; ctx.translate(CX, 900); ctx.scale(s, s);
@@ -720,10 +841,14 @@ function dibujarFrame(ctx, lote, preguntas, plan, tt, img) {
     }
     case 'cierre': {
       const p = ease(lt / 0.4);
-      ctx.globalAlpha = p;
-      textoCentrado(ctx, cfg.cta, CX, 860, X1 - X0, 520, 92, 52, '#fff');
-      ctx.font = `800 56px ${FONT}`; ctx.fillStyle = cfg.acento; ctx.textAlign = 'center';
-      ctx.fillText(cfg.handle, CX, 1180);
+      const fund = cfg.bucle ? Math.min(1, Math.max(0, (lt - (seg.dur - FUNDIDO)) / FUNDIDO)) : 0;
+      ctx.save();
+      // Fundido en dos tiempos: sale el cierre y luego entra el gancho, sin encimarse
+      ctx.globalAlpha = p * Math.max(0, 1 - fund * 2);
+      textoCentrado(ctx, l.cierre || cfg.cta, CX, 860, X1 - X0, 520, 92, 52, '#fff');
+      dibujarUsuario(ctx, CX, 1180, 52);
+      ctx.restore();
+      if (fund > 0.5) { ctx.save(); ctx.globalAlpha = ease((fund - 0.5) * 2); dibujarIntro(ctx, l, plan, 0); ctx.restore(); }
       break;
     }
   }
@@ -731,7 +856,7 @@ function dibujarFrame(ctx, lote, preguntas, plan, tt, img) {
 }
 
 /* =========================================================
-   Efectos de sonido (generados, sin archivos)
+   Efectos de sonido (funcionan con AudioContext y OfflineAudioContext)
    ========================================================= */
 function sfxTick(ac, out, at, ultimo) {
   const o = ac.createOscillator(), g = ac.createGain();
@@ -763,9 +888,157 @@ function sfxWhoosh(ac, out, at) {
   g.gain.exponentialRampToValueAtTime(0.0001, at + 0.6);
   s.connect(f).connect(g).connect(out); s.start(at); s.stop(at + 0.6);
 }
+/* Programa voces y efectos del plan sobre un contexto de audio; t0 = inicio */
+function programarAudio(ac, out, plan, buf, t0) {
+  const n = Number(cfg.cuenta) || 5;
+  const sonar = (b, at) => { if (!b) return; const s = ac.createBufferSource(); s.buffer = b; s.connect(out); s.start(t0 + at); };
+  for (const s of plan.segs) {
+    if (s.tipo === 'intro') { if (!cfg.bucle) sfxWhoosh(ac, out, t0 + s.ini); sonar(buf.gancho, s.ini + (cfg.bucle ? 0.1 : 0.25)); }
+    if (s.tipo === 'trans') sfxWhoosh(ac, out, t0 + s.ini);
+    if (s.tipo === 'q') {
+      const b = buf.q[s.i];
+      sonar(b.pregunta, s.ini + 0.1);
+      for (let k = 0; k < n; k++) sfxTick(ac, out, t0 + s.ini + s.T.C + k, k === n - 1);
+      sfxDing(ac, out, t0 + s.ini + s.T.D);
+      sonar(b.respuesta, s.ini + s.T.D + 0.35);
+      sonar(b.dato, s.ini + s.T.E + 0.15);
+    }
+    if (s.tipo === 'inter') { sfxDing(ac, out, t0 + s.ini, 0.1); sonar(buf.inter, s.ini + 0.3); }
+    if (s.tipo === 'cierre') { sfxWhoosh(ac, out, t0 + s.ini); sonar(buf.cierre, s.ini + 0.3); }
+  }
+}
 
 /* =========================================================
-   Grabación
+   Preparar un video (audios, fondo, plan)
+   ========================================================= */
+async function fuentesListas() {
+  try { await Promise.all([document.fonts.load('800 60px Montserrat'), document.fonts.load('600 40px Montserrat')]); } catch (e) {}
+}
+async function fondoDe(l, log) {
+  if (l.fondoModo !== 'tema') return null;
+  if (!(await idb.get(claveFondo(l.tema)))) log && log('   generando fondo del tema…');
+  return imagenSVG(await generarFondo(l.tema));
+}
+async function prepararVideo(l, preguntas, log, sampleRate) {
+  await fuentesListas();
+  const img = await fondoDe(l, log);
+  const aud = cfg.conVoz ? await audiosLote(l, preguntas, log) : null;
+  const dec = new OfflineAudioContext(2, 1, sampleRate);
+  const decodificar = async b => b ? dec.decodeAudioData(await b.arrayBuffer()) : null;
+  const buf = {
+    gancho: aud ? await decodificar(aud.gancho) : null,
+    inter: aud ? await decodificar(aud.inter) : null,
+    cierre: aud ? await decodificar(aud.cierre) : null,
+    q: []
+  };
+  for (let i = 0; i < preguntas.length; i++) {
+    const a = aud ? aud.q[i] : {};
+    buf.q.push({ pregunta: await decodificar(a.pregunta), respuesta: await decodificar(a.respuesta), dato: await decodificar(a.dato) });
+  }
+  const base = duracionesSinVoz(l, preguntas), d = (b, x) => b ? b.duration : x;
+  const dur = {
+    gancho: d(buf.gancho, base.gancho), inter: d(buf.inter, base.inter), cierre: d(buf.cierre, base.cierre),
+    q: buf.q.map((b, i) => ({ pregunta: d(b.pregunta, base.q[i].pregunta), respuesta: d(b.respuesta, base.q[i].respuesta), dato: d(b.dato, base.q[i].dato) }))
+  };
+  return { img, buf, plan: construirPlan(l, preguntas, dur) };
+}
+
+/* =========================================================
+   Motor 1 (preferido): WebCodecs → MP4 estándar H.264 + AAC, más rápido que tiempo real
+   ========================================================= */
+let MUX = null;
+async function cargarMuxer() { if (!MUX) MUX = await import(MUXER_URL); return MUX; }
+async function elegirVideo() {
+  if (!('VideoEncoder' in window)) return null;
+  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.420028', 'avc1.640032', 'avc1.42002a']) {
+    const c = { codec, width: W, height: H, bitrate: 4_000_000, framerate: 30, avc: { format: 'avc' } };
+    try { const s = await VideoEncoder.isConfigSupported(c); if (s.supported) return c; } catch (e) {}
+  }
+  return null;
+}
+async function elegirAudio(sampleRate) {
+  if (!('AudioEncoder' in window)) return null;
+  for (const [codec, mux] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]) {
+    const c = { codec, sampleRate, numberOfChannels: 2, bitrate: 128000 };
+    try { const s = await AudioEncoder.isConfigSupported(c); if (s.supported) return { c, mux }; } catch (e) {}
+  }
+  return null;
+}
+let MOTOR = null;
+async function detectarMotor() {
+  const v = await elegirVideo(), a = await elegirAudio(48000);
+  MOTOR = v && a ? { tipo: 'webcodecs', v, a } : { tipo: 'mediarecorder' };
+  $('#motorInfo').innerHTML = MOTOR.tipo === 'webcodecs'
+    ? `Motor de video: <b>MP4 estándar</b> (H.264 + ${a.mux === 'aac' ? 'AAC' : 'Opus'}); se genera más rápido que en tiempo real.` +
+      (a.mux === 'aac' ? '' : ' <span style="color:#fca5a5">Este navegador no codifica AAC; si una red rechaza el audio, crea el video desde Chrome en Android o Windows.</span>')
+    : 'Motor de video: <b>de respaldo</b>, se graba en tiempo real. Deja esta pestaña visible mientras se graba. Para MP4 más compatible usa Chrome actualizado.';
+}
+
+async function grabarWebCodecs(l, preguntas, canvas, log, progreso) {
+  const M = await cargarMuxer();
+  const sr = 48000;
+  const { img, buf, plan } = await prepararVideo(l, preguntas, log, sr);
+  log && log(`   generando ${Math.round(plan.total)} s de video…`);
+
+  // 1) Audio completo, fuera de tiempo real
+  const oc = new OfflineAudioContext(2, Math.ceil(sr * (plan.total + 0.1)), sr);
+  programarAudio(oc, oc.destination, plan, buf, 0);
+  const audio = await oc.startRendering();
+
+  const muxer = new M.Muxer({
+    target: new M.ArrayBufferTarget(),
+    video: { codec: 'avc', width: W, height: H, frameRate: 30 },
+    audio: { codec: MOTOR.a.mux, numberOfChannels: 2, sampleRate: sr },
+    fastStart: 'in-memory',
+    firstTimestampBehavior: 'offset'
+  });
+  let fallo = null;
+  const venc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => fallo = e });
+  venc.configure(MOTOR.v);
+  const aenc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: e => fallo = e });
+  aenc.configure(MOTOR.a.c);
+
+  // 2) Video cuadro por cuadro, intercalando el audio correspondiente
+  const ctx = canvas.getContext('2d');
+  const fps = 30, cuadros = Math.ceil(plan.total * fps), ch0 = audio.getChannelData(0), ch1 = audio.getChannelData(1);
+  let aPos = 0;
+  const BLOQUE = 4800;
+  const enviarAudioHasta = hasta => {
+    const fin = Math.min(audio.length, Math.floor(hasta * sr));
+    while (aPos < fin) {
+      const n = Math.min(BLOQUE, fin - aPos);
+      const data = new Float32Array(n * 2);
+      data.set(ch0.subarray(aPos, aPos + n), 0); data.set(ch1.subarray(aPos, aPos + n), n);
+      const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(aPos / sr * 1e6), data });
+      aenc.encode(ad); ad.close(); aPos += n;
+    }
+  };
+  for (let i = 0; i < cuadros; i++) {
+    if (fallo) throw fallo;
+    const t = i / fps;
+    dibujarFrame(ctx, l, preguntas, plan, t, img);
+    const vf = new VideoFrame(canvas, { timestamp: Math.round(t * 1e6), duration: Math.round(1e6 / fps) });
+    venc.encode(vf, { keyFrame: i % (fps * 2) === 0 });
+    vf.close();
+    enviarAudioHasta(t + 1 / fps);
+    while (venc.encodeQueueSize > 6) await pausa(4);
+    if (i % 15 === 0) { progreso && progreso(i / cuadros); await pausa(0); }
+  }
+  enviarAudioHasta(audio.length / sr);
+  await venc.flush(); await aenc.flush();
+  if (fallo) throw fallo;
+  venc.close(); aenc.close();
+  muxer.finalize();
+  progreso && progreso(1);
+  return {
+    blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }),
+    duracion: Math.round(plan.total),
+    codec: `${MOTOR.v.codec} + ${MOTOR.a.mux}`
+  };
+}
+
+/* =========================================================
+   Motor 2 (respaldo): MediaRecorder en tiempo real
    ========================================================= */
 let AC = null;
 function audioCtx() { if (!AC || AC.state === 'closed') AC = new (window.AudioContext || window.webkitAudioContext)(); return AC; }
@@ -774,75 +1047,31 @@ function elegirMime() {
     'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
   return ops.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
 }
-async function fuentesListas() {
-  try { await Promise.all([document.fonts.load('800 60px Montserrat'), document.fonts.load('600 40px Montserrat')]); } catch (e) {}
-}
-async function fondoDe(lote, log) {
-  if (lote.fondoModo !== 'tema') return null;
-  if (!(await idb.get(claveFondo(lote.tema)))) log && log('   generando fondo del tema…');
-  return imagenSVG(await generarFondo(lote.tema));
-}
-
-async function grabarLote(lote, preguntas, canvas, log) {
-  await fuentesListas();
+async function grabarMediaRecorder(l, preguntas, canvas, log, progreso) {
   const ac = audioCtx(); await ac.resume();
-  const img = await fondoDe(lote, log);
-  const aud = cfg.conVoz ? await audiosLote(lote, preguntas, log) : null;
-  const decodificar = async b => b ? ac.decodeAudioData(await b.arrayBuffer()) : null;
-  const buf = { gancho: aud ? await decodificar(aud.gancho) : null, q: [] };
-  for (let i = 0; i < preguntas.length; i++) {
-    const a = aud ? aud.q[i] : {};
-    buf.q.push({ pregunta: await decodificar(a.pregunta), respuesta: await decodificar(a.respuesta), dato: await decodificar(a.dato) });
-  }
-  const base = duracionesSinVoz(lote, preguntas);
-  const dur = {
-    gancho: buf.gancho ? buf.gancho.duration : base.gancho,
-    q: buf.q.map((b, i) => ({
-      pregunta: b.pregunta ? b.pregunta.duration : base.q[i].pregunta,
-      respuesta: b.respuesta ? b.respuesta.duration : base.q[i].respuesta,
-      dato: b.dato ? b.dato.duration : base.q[i].dato
-    }))
-  };
-  const plan = construirPlan(lote, preguntas, dur);
-  log && log(`   grabando ${Math.round(plan.total)} segundos de video…`);
-
+  const { img, buf, plan } = await prepararVideo(l, preguntas, log, ac.sampleRate);
+  log && log(`   grabando ${Math.round(plan.total)} s en tiempo real…`);
   const dest = ac.createMediaStreamDestination();
   const mezcla = ac.createGain(); mezcla.connect(dest);
   const monitor = ac.createGain(); monitor.gain.value = cfg.escuchar ? 1 : 0;
   mezcla.connect(monitor); monitor.connect(ac.destination);
-
   const ctx = canvas.getContext('2d');
-  dibujarFrame(ctx, lote, preguntas, plan, 0, img);
+  dibujarFrame(ctx, l, preguntas, plan, 0, img);
   const vstream = canvas.captureStream(30);
   const stream = new MediaStream([...vstream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
   const mime = elegirMime();
-  const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 5e6, audioBitsPerSecond: 128000 } : undefined);
+  const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 4e6, audioBitsPerSecond: 128000 } : undefined);
   const trozos = [];
   rec.ondataavailable = e => { if (e.data && e.data.size) trozos.push(e.data); };
   const fin = new Promise(res => rec.onstop = res);
-
-  const t0 = ac.currentTime + 0.3, n = Number(cfg.cuenta) || 5;
-  const sonar = (b, at) => { if (!b) return; const s = ac.createBufferSource(); s.buffer = b; s.connect(mezcla); s.start(t0 + at); };
-  for (const s of plan.segs) {
-    if (s.tipo === 'intro') { sfxWhoosh(ac, mezcla, t0 + s.ini); sonar(buf.gancho, s.ini + 0.25); }
-    if (s.tipo === 'trans') sfxWhoosh(ac, mezcla, t0 + s.ini);
-    if (s.tipo === 'q') {
-      const b = buf.q[s.i];
-      sonar(b.pregunta, s.ini + 0.1);
-      for (let k = 0; k < n; k++) sfxTick(ac, mezcla, t0 + s.ini + s.T.C + k, k === n - 1);
-      sfxDing(ac, mezcla, t0 + s.ini + s.T.D);
-      sonar(b.respuesta, s.ini + s.T.D + 0.35);
-      sonar(b.dato, s.ini + s.T.E + 0.15);
-    }
-    if (s.tipo === 'inter') sfxDing(ac, mezcla, t0 + s.ini, 0.1);
-    if (s.tipo === 'cierre') sfxWhoosh(ac, mezcla, t0 + s.ini);
-  }
-
+  const t0 = ac.currentTime + 0.3;
+  programarAudio(ac, mezcla, plan, buf, t0);
   rec.start(250);
   await new Promise(res => {
     const loop = () => {
       const tt = ac.currentTime - t0;
-      dibujarFrame(ctx, lote, preguntas, plan, Math.max(0, tt), img);
+      dibujarFrame(ctx, l, preguntas, plan, Math.max(0, tt), img);
+      progreso && progreso(Math.max(0, tt) / plan.total);
       if (tt >= plan.total + 0.2) return res();
       requestAnimationFrame(loop);
     };
@@ -851,7 +1080,7 @@ async function grabarLote(lote, preguntas, canvas, log) {
   rec.stop(); await fin;
   vstream.getTracks().forEach(x => x.stop());
   mezcla.disconnect(); monitor.disconnect();
-  return { blob: new Blob(trozos, { type: (mime || 'video/webm').split(';')[0] }), duracion: Math.round(plan.total) };
+  return { blob: new Blob(trozos, { type: (mime || 'video/webm').split(';')[0] }), duracion: Math.round(plan.total), codec: rec.mimeType || mime };
 }
 
 function loteListo(l) {
@@ -863,7 +1092,6 @@ async function crearVideos(ids) {
   if (ocupado) return;
   const lista = ids ? ids.map(buscarL).filter(Boolean) : lotes.filter(loteListo);
   if (!lista.length) return alert('No hay temas listos para grabar. Revisa y aprueba sus textos primero.');
-  if (!window.MediaRecorder) return alert('Este navegador no puede grabar video. Usa Chrome.');
   const logEl = $('#vLog'); logEl.textContent = '';
   const log = m => { logEl.textContent += m + '\n'; logEl.scrollTop = 1e9; };
 
@@ -873,6 +1101,7 @@ async function crearVideos(ids) {
     const quedan = cfg.limite - usoMes();
     if (est > quedan && !confirm(`Se necesitan unos ${est} créditos de voz y te quedan ${quedan} este mes. ¿Continuar de todos modos?`)) return;
   }
+  if (!MOTOR) await detectarMotor();
 
   ocupado = true; document.querySelectorAll('#btnCrearTodos,[data-act="grabar"]').forEach(b => b.disabled = true);
   document.querySelector('nav button[data-tab="videos"]').click();
@@ -882,12 +1111,21 @@ async function crearVideos(ids) {
   for (const [i, l] of lista.entries()) {
     const preguntas = preguntasDe(l.id, 'texto_aprobado');
     log(`(${i + 1}/${lista.length}) ${l.tema}: ${preguntas.length} preguntas`);
+    const prog = p => { $('#progreso').style.width = Math.round(((i + p) / lista.length) * 100) + '%'; };
     try {
-      const { blob, duracion } = await grabarLote(l, preguntas, $('#lienzo'), log);
-      await idb.set('vid_lote_' + l.id, blob);
-      Object.assign(l, { videoTipo: blob.type, duracion, estado: 'video_listo', notas: '' });
+      let r;
+      if (MOTOR.tipo === 'webcodecs') {
+        try { r = await grabarWebCodecs(l, preguntas, $('#lienzo'), log, prog); }
+        catch (e) {
+          if (/ElevenLabs|Claude/.test(e.message)) throw e;
+          log('   El motor MP4 falló (' + e.message + '); uso el de respaldo.');
+          r = await grabarMediaRecorder(l, preguntas, $('#lienzo'), log, prog);
+        }
+      } else r = await grabarMediaRecorder(l, preguntas, $('#lienzo'), log, prog);
+      await idb.set('vid_lote_' + l.id, r.blob);
+      Object.assign(l, { videoTipo: r.blob.type, videoCodec: r.codec, duracion: r.duracion, estado: 'video_listo', notas: '' });
       await guardar();
-      log(`   listo: ${duracion} s, ${(blob.size / 1e6).toFixed(1)} MB (${blob.type})`);
+      log(`   listo: ${r.duracion} s, ${(r.blob.size / 1e6).toFixed(1)} MB (${r.codec})`);
     } catch (e) {
       log('   Error: ' + e.message);
       l.notas = 'Error al crear video: ' + e.message; await guardar();
@@ -901,27 +1139,31 @@ async function crearVideos(ids) {
 
 /* Vista previa sin voz y sin grabar */
 let previewId = 0;
-async function vistaPrevia(lote, preguntas, canvas) {
+async function vistaPrevia(l, preguntas, canvas) {
   const mio = ++previewId;
   await fuentesListas();
   let img = null;
-  try { img = lote.fondoModo === 'tema' && (await idb.get(claveFondo(lote.tema))) ? await imagenSVG(await idb.get(claveFondo(lote.tema))) : null; } catch (e) {}
-  const plan = construirPlan(lote, preguntas, duracionesSinVoz(lote, preguntas));
+  try { const svg = l.fondoModo === 'tema' ? await idb.get(claveFondo(l.tema)) : null; img = svg ? await imagenSVG(svg) : null; } catch (e) {}
+  const plan = construirPlan(l, preguntas, duracionesSinVoz(l, preguntas));
   const ctx = canvas.getContext('2d'), ini = performance.now();
   const loop = () => {
     if (mio !== previewId) return;
     const tt = (performance.now() - ini) / 1000;
-    dibujarFrame(ctx, lote, preguntas, plan, tt, img);
+    dibujarFrame(ctx, l, preguntas, plan, tt, img);
     if (tt < plan.total) requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
 }
 const MUESTRA = [
-  { tema: '', formato: 'cuenta regresiva', dificultad: 'fácil', pregunta: '¿En qué año se fundó México-Tenochtitlan?', a: '1325', b: '1492', c: '1521', d: '1810', correcta: 'A', dato: 'La ciudad se construyó sobre un islote del lago de Texcoco.' },
-  { tema: '', formato: 'cuenta regresiva', dificultad: 'media', pregunta: '¿Quién fue el primer presidente de México?', a: 'Benito Juárez', b: 'Guadalupe Victoria', c: 'Agustín de Iturbide', d: 'Miguel Hidalgo', correcta: 'B', dato: 'Guadalupe Victoria fue un seudónimo; su nombre real era José Miguel Fernández y Félix.' }
+  { formato: 'cuenta regresiva', dificultad: 'fácil', pregunta: '¿En qué año se fundó México-Tenochtitlan?', a: '1325', b: '1492', c: '1521', d: '1810', correcta: 'A', dato: 'La ciudad se construyó sobre un islote del lago de Texcoco.' },
+  { formato: 'cuenta regresiva', dificultad: 'media', pregunta: '¿Quién fue el primer presidente de México?', a: 'Benito Juárez', b: 'Guadalupe Victoria', c: 'Agustín de Iturbide', d: 'Miguel Hidalgo', correcta: 'B', dato: 'Guadalupe Victoria fue un seudónimo; su nombre real era José Miguel Fernández y Félix.' },
+  { formato: 'cuenta regresiva', dificultad: 'difícil', pregunta: '¿Cuál es el río más largo de México?', a: 'Bravo', b: 'Lerma', c: 'Usumacinta', d: 'Balsas', correcta: 'A', dato: 'El río Bravo marca buena parte de la frontera con Estados Unidos.' }
 ];
 function loteMuestra() {
-  return { lote: nuevoLote({ tema: cfg.tema || 'Historia de México', formato: 'cuenta regresiva', gancho: '2 preguntas: ¿cuántas aciertas?' }), preguntas: MUESTRA };
+  return {
+    lote: nuevoLote({ tema: cfg.tema || 'Historia de México', formato: 'cuenta regresiva', gancho: 'solo el 1% acierta estas 3 preguntas', cierre: 'Comenta cuántas acertaste… y si fallaste alguna, no pasa nada, porque', fondoModo: cfg.fondoModo }),
+    preguntas: MUESTRA
+  };
 }
 
 /* =========================================================
@@ -937,7 +1179,7 @@ async function ponerVideos(cont) {
 }
 async function ponerFondos(cont) {
   for (const el of cont.querySelectorAll('[data-fondo]')) {
-    const svg = await idb.get(claveFondo(el.dataset.fondo));
+    const svg = el.dataset.fondo ? await idb.get(claveFondo(el.dataset.fondo)) : null;
     el.style.backgroundImage = svg ? `url("${svgURL(svg)}")` : `linear-gradient(135deg, ${cfg.color1}, ${cfg.color2})`;
   }
 }
@@ -947,6 +1189,7 @@ function opcionesHTML(t) {
     `<div class="opt ${L === t.correcta ? 'c' : ''}">${L}) ${esc(t[L.toLowerCase()])}${L === t.correcta ? ' ✓' : ''}</div>`).join('');
 }
 const pillsLote = l => `<span class="pill">${esc(l.tema)}</span><span class="pill">${esc(l.formato)}</span>`;
+const campoLote = (l, k, nom, area) => `<label>${nom}</label>${area ? `<textarea data-lote="${l.id}" data-campo="${k}">${esc(l[k])}</textarea>` : `<input data-lote="${l.id}" data-campo="${k}" value="${esc(l[k])}">`}`;
 
 const ORDEN_CONF = { REVISAR: 0, baja: 1, media: 2, editada: 3, alta: 4, '': 5 };
 function pintarTextos() {
@@ -955,7 +1198,9 @@ function pintarTextos() {
     const lista = preguntasDe(l.id, 'pendiente_texto').sort((x, y) => (ORDEN_CONF[x.confianza] ?? 5) - (ORDEN_CONF[y.confianza] ?? 5));
     return `<div class="card grupo">
       ${pillsLote(l)}<span class="pill">${lista.length} por revisar · ${preguntasDe(l.id, 'texto_aprobado').length} aprobadas</span>
-      <div class="gancho" style="margin-top:4px">Gancho del video: ${esc(l.gancho)}</div>
+      <div class="gancho" style="margin-top:4px">Gancho: ${esc(l.gancho)}</div>
+      <div class="small">Intermedia: ${esc(l.fraseIntermedia)} · Cierre: ${esc(l.cierre)}</div>
+      <div class="small">Estas frases y los textos para redes se editan en la pestaña Videos y Publicar.</div>
     </div>` + lista.map(t => t._editando ? formEditar(t) : `
     <div class="card">
       <span class="pill">${esc(t.dificultad)}</span>${t.confianza ? `<span class="pill ${esc(t.confianza)}">confianza: ${esc(t.confianza)}</span>` : ''}
@@ -1002,10 +1247,10 @@ function pintarVideos() {
           ${l.notas ? `<div class="ia">${esc(l.notas)}</div>` : ''}
         </div>
       </div>
-      <label>Gancho (inicio del video)</label>
-      <input data-lote="${l.id}" data-campo="gancho" value="${esc(l.gancho)}">
-      <label>Frase intermedia (${cfg.intermediaModo === 'todas' ? 'entre todas las preguntas' : 'a la mitad del video'}; vacía = sin frase)</label>
-      <input data-lote="${l.id}" data-campo="fraseIntermedia" value="${esc(l.fraseIntermedia)}">
+      ${campoLote(l, 'gancho', 'Gancho (inicio del video)')}
+      ${campoLote(l, 'fraseIntermedia', `Frase intermedia (${cfg.intermediaModo === 'todas' ? 'entre todas las preguntas' : 'a la mitad del video'}; vacía = sin frase)`)}
+      ${campoLote(l, 'cierre', `Frase de cierre${cfg.bucle ? ' — escríbela para que empalme con el gancho cuando el video se repite' : ''}`)}
+      ${cfg.bucle ? `<div class="small" style="margin-top:4px">Se leerá así en bucle: «${esc(l.cierre)} → ${esc(l.gancho)}»</div>` : ''}
       <label>Fondo</label>
       <select data-lote="${l.id}" data-campo="fondoModo">
         <option value="predeterminado" ${l.fondoModo !== 'tema' ? 'selected' : ''}>Predeterminado (degradado)</option>
@@ -1014,6 +1259,7 @@ function pintarVideos() {
       <div class="btns">
         <button class="b" data-act="grabar" data-id="${l.id}" ${listo ? '' : 'disabled'}>🎥 Crear video${ap ? ` (~${estimarDuracion(ap)} min)` : ''}</button>
         <button class="b sec" data-act="previa" data-id="${l.id}" ${ap ? '' : 'disabled'}>▶ Vista previa</button>
+        <button class="b sec" data-act="sugerirFrases" data-id="${l.id}">💬 Sugerir otras frases</button>
         ${l.fondoModo === 'tema' ? `<button class="b sec" data-act="otroFondo" data-id="${l.id}">🎨 Otro fondo</button>` : ''}
       </div>
     </div>`;
@@ -1024,55 +1270,73 @@ function pintarVideos() {
   const cv = $('#listaVideos');
   cv.innerHTML = lista.length ? lista.map(l => `
     <div class="card"><div class="vgrid">
-      <video data-vid="${l.id}" controls playsinline preload="metadata"></video>
+      <video data-vid="${l.id}" controls loop playsinline preload="metadata"></video>
       <div>
         ${pillsLote(l)}<span class="pill">${preguntasDe(l.id, 'texto_aprobado').length} preguntas · ${esc(l.duracion)} s</span>
         <div class="gancho">${esc(l.gancho)}</div>
+        <div class="small">${esc(l.videoCodec)}</div>
         <div class="btns">
           <button class="b ok" data-act="aprobarVideo" data-id="${l.id}">Aprobar</button>
           <button class="b sec" data-act="grabar" data-id="${l.id}">Rehacer video</button>
-          <button class="b sec" data-act="volverEditar" data-id="${l.id}">Volver a editar textos</button>
+          <button class="b sec" data-act="volverEditar" data-id="${l.id}">Volver a editar</button>
           <button class="b bad" data-act="descartar" data-id="${l.id}">Descartar</button>
         </div>
-        <p class="small">“Rehacer” vuelve a grabar con tu estilo actual; las voces ya generadas se reutilizan y no gastan créditos.</p>
+        <p class="small">“Rehacer” vuelve a generar el video con tu estilo y frases actuales; las voces ya generadas se reutilizan.</p>
       </div>
     </div></div>`).join('') : '<div class="vacio">No hay videos por revisar.</div>';
   ponerVideos(cv);
 }
 
+function bloqueRed(l, r) {
+  const hecho = l['pub_' + r.k];
+  const textos = r.k === 'youtube'
+    ? campoLote(l, 'txt_youtube_titulo', 'Título') + campoLote(l, 'txt_youtube', 'Descripción', true)
+    : campoLote(l, 'txt_' + r.k, 'Texto', true);
+  return `<div class="red ${hecho ? 'hecho' : ''}">
+    <b>${r.n}</b> ${hecho ? `<span class="pill okp">publicado ${esc(String(hecho).slice(0, 10))}</span>` : ''}
+    ${textos}
+    <div class="btns">
+      <button class="b mini" data-act="compartir" data-id="${l.id}" data-red="${r.k}">📤 Compartir</button>
+      <button class="b sec mini" data-act="copiar" data-id="${l.id}" data-red="${r.k}">Copiar texto</button>
+      ${hecho ? `<button class="b sec mini" data-act="despublicar" data-id="${l.id}" data-red="${r.k}">Desmarcar</button>`
+              : `<button class="b ok mini" data-act="publicar" data-id="${l.id}" data-red="${r.k}">✓ Marcar publicado</button>`}
+    </div>
+  </div>`;
+}
 function pintarPublicar() {
-  const lista = lotes.filter(l => l.estado === 'aprobado');
+  const lista = lotes.filter(l => (l.estado === 'aprobado' || l.estado === 'publicado') && pendientesDe(l).length);
   const cont = $('#listaPublicar');
   cont.innerHTML = lista.length ? lista.map(l => `
     <div class="card"><div class="vgrid">
-      <video data-vid="${l.id}" controls playsinline preload="metadata"></video>
       <div>
-        ${pillsLote(l)}<span class="pill">${esc(l.duracion)} s</span>
-        <label>Descripción</label>
-        <textarea data-lote="${l.id}" data-campo="descripcion">${esc(l.descripcion)}</textarea>
+        <video data-vid="${l.id}" controls loop playsinline preload="metadata"></video>
         <div class="btns">
-          <button class="b" data-act="compartir" data-id="${l.id}">📤 Compartir</button>
-          <button class="b sec" data-act="descargar" data-id="${l.id}">⬇ Descargar</button>
-          <button class="b sec" data-act="copiar" data-id="${l.id}">Copiar descripción</button>
-          <button class="b ok" data-act="publicado" data-id="${l.id}">Marcar publicado</button>
+          <button class="b sec mini" data-act="descargar" data-id="${l.id}">⬇ Descargar video</button>
+          <button class="b sec mini" data-act="regenTextos" data-id="${l.id}">✨ Regenerar textos</button>
         </div>
       </div>
-    </div></div>`).join('') : '<div class="vacio">No hay videos aprobados por publicar.</div>';
+      <div>
+        ${pillsLote(l)}<span class="pill">${esc(l.duracion)} s</span>
+        ${redesActivas().map(r => bloqueRed(l, r)).join('')}
+      </div>
+    </div></div>`).join('') : '<div class="vacio">No hay videos pendientes de publicar.</div>';
   ponerVideos(cont);
 }
 
 function pintarMetricas() {
-  const lista = lotes.filter(l => l.estado === 'publicado').sort((x, y) => String(y.fechaPub).localeCompare(String(x.fechaPub)));
-  if (!lista.length) { $('#tablaMetricas').innerHTML = '<tr><td class="vacio">Aún no hay videos publicados.</td></tr>'; return; }
-  const sum = k => lista.reduce((a, l) => a + (+l[k] || 0), 0);
-  $('#tablaMetricas').innerHTML = `<tr><th>Fecha</th><th>Tema · formato</th><th>Preg.</th><th>Vistas</th><th>Likes</th><th>Coment.</th></tr>` +
-    lista.map(l => `<tr>
-      <td>${esc(String(l.fechaPub).slice(0, 10))}</td>
-      <td>${esc(l.tema)}<div class="small">${esc(l.formato)} · ${l.fondoModo === 'tema' ? 'fondo del tema' : 'fondo predeterminado'}</div></td>
-      <td>${preguntasDe(l.id, 'texto_aprobado').length}</td>
-      ${['vistas', 'likes', 'comentarios'].map(k => `<td><input type="number" min="0" data-lote="${l.id}" data-campo="${k}" value="${esc(l[k])}"></td>`).join('')}
+  const filas = [];
+  lotes.forEach(l => publicadoEn(l).forEach(r => filas.push({ l, r })));
+  filas.sort((x, y) => String(y.l['pub_' + y.r.k]).localeCompare(String(x.l['pub_' + x.r.k])));
+  if (!filas.length) { $('#tablaMetricas').innerHTML = '<tr><td class="vacio">Aún no hay videos publicados.</td></tr>'; return; }
+  const sum = k => filas.reduce((a, f) => a + (+f.l[`${k}_${f.r.k}`] || 0), 0);
+  $('#tablaMetricas').innerHTML = `<tr><th>Fecha</th><th>Tema</th><th>Red</th><th>Vistas</th><th>Likes</th><th>Coment.</th></tr>` +
+    filas.map(({ l, r }) => `<tr>
+      <td>${esc(String(l['pub_' + r.k]).slice(0, 10))}</td>
+      <td>${esc(l.tema)}<div class="small">${esc(l.formato)} · ${preguntasDe(l.id, 'texto_aprobado').length} preg.</div></td>
+      <td>${r.n}</td>
+      ${['vistas', 'likes', 'com'].map(k => `<td><input type="number" min="0" data-lote="${l.id}" data-campo="${k}_${r.k}" value="${esc(l[`${k}_${r.k}`])}"></td>`).join('')}
     </tr>`).join('') +
-    `<tr><th colspan="3">Total (${lista.length} videos)</th><th>${sum('vistas')}</th><th>${sum('likes')}</th><th>${sum('comentarios')}</th></tr>`;
+    `<tr><th colspan="3">Total (${filas.length} publicaciones)</th><th>${sum('vistas')}</th><th>${sum('likes')}</th><th>${sum('com')}</th></tr>`;
 }
 
 function pintarUso() {
@@ -1080,16 +1344,17 @@ function pintarUso() {
   const html = cfg.conVoz ? `Voz este mes: <b>${u.toLocaleString('es-MX')}</b> de ${Number(cfg.limite).toLocaleString('es-MX')} créditos (aprox.)<div class="meter"><div style="width:${pct}%"></div></div>` : 'Videos sin voz: no se gastan créditos de ElevenLabs.';
   $('#usoAjustes').innerHTML = html; $('#usoVideos').innerHTML = html;
   $('#oscVal').textContent = Math.round((Number(cfg.oscurecer) || 0) * 100) + ' %';
-  $('#gDuracion').textContent = `Duración aproximada del video: ${estimarDuracion(+$('#gCantidad').value || 5)} min. Recomendado: 5 a 7 preguntas.`;
+  $('#gDuracion').textContent = `Duración aproximada del video: ${estimarDuracion(+$('#gCantidad').value || 5)} min. Recomendado: 5 a 7 preguntas (menos de 3 min para que cuente como Short y Reel).`;
 }
 
 function pintarResumen() {
   const cT = e => trivias.filter(t => t.estado === e).length;
   const cL = e => lotes.filter(l => l.estado === e).length;
+  const porPublicar = lotes.filter(l => (l.estado === 'aprobado' || l.estado === 'publicado') && pendientesDe(l).length).length;
   $('#bTextos').textContent = cT('pendiente_texto');
   $('#bVideos').textContent = lotes.filter(loteListo).length + cL('video_listo');
-  $('#bPublicar').textContent = cL('aprobado');
-  $('#resumen').innerHTML = `<b>Tu banco:</b> ${lotes.length} temas · ${cT('pendiente_texto')} preguntas por revisar · ${lotes.filter(loteListo).length} temas listos para grabar · ${cL('video_listo')} videos por revisar · ${cL('aprobado')} listos para publicar · ${cL('publicado')} publicados`;
+  $('#bPublicar').textContent = porPublicar;
+  $('#resumen').innerHTML = `<b>Tu banco:</b> ${lotes.length} temas · ${cT('pendiente_texto')} preguntas por revisar · ${lotes.filter(loteListo).length} temas listos para grabar · ${cL('video_listo')} videos por revisar · ${porPublicar} con redes pendientes de publicar`;
 }
 
 function pintarTodo() {
@@ -1100,21 +1365,27 @@ function pintarTodo() {
 /* =========================================================
    Acciones
    ========================================================= */
+const nombreVideo = l => `trivia_${slug(l.tema)}_${l.id}.${String(l.videoTipo).includes('webm') ? 'webm' : 'mp4'}`;
+function textoRed(l, red) {
+  if (red === 'youtube') return [l.txt_youtube_titulo, l.txt_youtube].filter(Boolean).join('\n\n');
+  return l['txt_' + red] || '';
+}
 async function descargar(l) {
   const b = await idb.get('vid_lote_' + l.id); if (!b) return alert('No se encontró el video.');
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(b);
-  a.download = `trivia_${slug(l.tema)}_${l.id}.${b.type.includes('mp4') ? 'mp4' : 'webm'}`;
+  a.href = URL.createObjectURL(b); a.download = nombreVideo(l);
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-async function compartir(l) {
+async function compartir(l, red) {
   const b = await idb.get('vid_lote_' + l.id); if (!b) return alert('No se encontró el video.');
-  const f = new File([b], `trivia_${slug(l.tema)}.${b.type.includes('mp4') ? 'mp4' : 'webm'}`, { type: b.type });
+  try { await navigator.clipboard.writeText(textoRed(l, red)); } catch (e) {}
+  const f = new File([b], nombreVideo(l), { type: b.type || 'video/mp4' });
   if (navigator.canShare && navigator.canShare({ files: [f] })) {
-    try { await navigator.share({ files: [f], text: l.descripcion }); } catch (e) {}
+    // Solo el archivo: si se manda texto junto, algunas apps lo tratan como mensaje
+    try { await navigator.share({ files: [f] }); } catch (e) {}
   } else {
     await descargar(l);
-    alert('Este navegador no permite compartir archivos; se descargó el video.');
+    alert('Este navegador no permite compartir archivos; se descargó el video. El texto ya está copiado.');
   }
 }
 
@@ -1126,7 +1397,7 @@ document.addEventListener('click', async e => {
     return;
   }
   const btn = e.target.closest('[data-act]'); if (!btn) return;
-  const id = btn.dataset.id, t = buscarT(id), l = buscarL(id);
+  const id = btn.dataset.id, t = buscarT(id), l = buscarL(id), red = btn.dataset.red;
   switch (btn.dataset.act) {
     // Preguntas
     case 'aprobarTexto': t.estado = 'texto_aprobado'; break;
@@ -1142,25 +1413,36 @@ document.addEventListener('click', async e => {
     // Videos
     case 'grabar': await crearVideos([l.id]); return;
     case 'previa': {
-      document.querySelector('#lienzo').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      $('#lienzo').scrollIntoView({ behavior: 'smooth', block: 'center' });
       await vistaPrevia(l, preguntasDe(l.id, 'texto_aprobado'), $('#lienzo')); return;
+    }
+    case 'sugerirFrases': {
+      btn.disabled = true; btn.textContent = 'Pensando…';
+      try { await sugerirFrases(l); } catch (err) { alert(err.message); }
+      break;
     }
     case 'otroFondo': {
       btn.disabled = true; btn.textContent = 'Generando…';
       try { await generarFondo(l.tema, true); } catch (err) { alert(err.message); }
       pintarVideos(); return;
     }
-    case 'aprobarVideo': l.estado = 'aprobado'; break;
+    case 'aprobarVideo': l.estado = 'aprobado'; if (!l.txt_tiktok && !l.txt_youtube_titulo) { try { await regenerarTextos(l); } catch (err) {} } break;
     case 'volverEditar':
       l.estado = ''; preguntasDe(l.id, 'texto_aprobado').forEach(x => x.estado = 'pendiente_texto'); break;
     case 'descartar':
       if (!confirm('¿Descartar este video y su tema?')) return;
       l.estado = 'rechazado'; await idb.del('vid_lote_' + l.id); break;
     // Publicar
-    case 'compartir': await compartir(l); return;
+    case 'compartir': await compartir(l, red); return;
     case 'descargar': await descargar(l); return;
-    case 'copiar': await navigator.clipboard.writeText(l.descripcion || ''); btn.textContent = '¡Copiada!'; return;
-    case 'publicado': l.estado = 'publicado'; l.fechaPub = new Date().toISOString(); break;
+    case 'copiar': await navigator.clipboard.writeText(textoRed(l, red)); btn.textContent = '¡Copiado!'; return;
+    case 'regenTextos': {
+      btn.disabled = true; btn.textContent = 'Escribiendo…';
+      try { await regenerarTextos(l); } catch (err) { alert(err.message); }
+      break;
+    }
+    case 'publicar': l['pub_' + red] = new Date().toISOString(); l.estado = 'publicado'; break;
+    case 'despublicar': l['pub_' + red] = ''; if (!publicadoEn(l).length) l.estado = 'aprobado'; break;
   }
   await guardar();
 });
@@ -1178,11 +1460,12 @@ document.addEventListener('change', async e => {
     }
     return;
   }
+  if (el.dataset.red) { cfg.redes[el.dataset.red] = el.checked; saveCfg(); pintarTodo(); return; }
   if (el.dataset.cfg) {
     const k = el.dataset.cfg;
     cfg[k] = el.type === 'checkbox' ? el.checked : (el.type === 'number' || el.type === 'range') ? Number(el.value) : el.value;
     saveCfg(); pintarUso();
-    if (k === 'intermediaModo') pintarVideos();
+    if (k === 'intermediaModo' || k === 'bucle') pintarVideos();
   }
   if (el.id === 'voz') { cfg.voiceId = el.value; cfg.voiceName = el.selectedOptions[0]?.textContent || ''; saveCfg(); }
 });
@@ -1194,23 +1477,27 @@ document.addEventListener('input', e => {
 
 $('#btnGenerar').onclick = generarLote;
 $('#btnCrearTodos').onclick = () => crearVideos();
-$('#btnVistaEstilo').onclick = () => { const m = loteMuestra(); m.lote.fondoModo = cfg.fondoModo; vistaPrevia(m.lote, m.preguntas.map(q => Object.assign({}, q, { tema: m.lote.tema })), $('#lienzoEstilo')); };
+$('#btnVistaEstilo').onclick = () => { const m = loteMuestra(); vistaPrevia(m.lote, m.preguntas, $('#lienzoEstilo')); };
 $('#btnAprobarAltas').onclick = async () => {
   let n = 0;
   trivias.forEach(t => { if (t.estado === 'pendiente_texto' && t.confianza === 'alta') { t.estado = 'texto_aprobado'; n++; } });
   await guardar(); alert(`${n} preguntas aprobadas.`);
 };
 $('#btnAnalizar').onclick = async () => {
-  const pub = lotes.filter(l => l.estado === 'publicado' && l.vistas !== '');
-  if (pub.length < 3) return alert('Captura las métricas de al menos 3 videos publicados.');
-  const datos = pub.map(l => ({ tema: l.tema, formato: l.formato, preguntas: preguntasDe(l.id, 'texto_aprobado').length, duracion_s: +l.duracion || 0, fondo: l.fondoModo, gancho: l.gancho, publicado: String(l.fechaPub).slice(0, 10), vistas: +l.vistas || 0, likes: +l.likes || 0, comentarios: +l.comentarios || 0 }));
+  const datos = [];
+  lotes.forEach(l => publicadoEn(l).forEach(r => {
+    if (l['vistas_' + r.k] === '') return;
+    datos.push({ red: r.n, tema: l.tema, formato: l.formato, preguntas: preguntasDe(l.id, 'texto_aprobado').length, duracion_s: +l.duracion || 0, fondo: l.fondoModo, gancho: l.gancho, cierre: l.cierre, publicado: String(l['pub_' + r.k]).slice(0, 10), vistas: +l['vistas_' + r.k] || 0, likes: +l['likes_' + r.k] || 0, comentarios: +l['com_' + r.k] || 0 });
+  }));
+  if (datos.length < 3) return alert('Captura las métricas de al menos 3 publicaciones.');
   $('#mRes').textContent = 'Analizando…';
   try {
-    $('#mRes').textContent = await claude(`Analiza el desempeño de mis videos de trivia en TikTok (cada video es un tema con varias preguntas). Datos: ${JSON.stringify(datos)}
+    $('#mRes').textContent = await claude(`Analiza el desempeño de mis videos de trivia (cada video es un tema con varias preguntas, publicado en una o varias redes). Datos: ${JSON.stringify(datos)}
 Responde en español de México, breve y directo, en texto plano sin markdown, con:
-1) Qué temas, formatos, número de preguntas, tipo de fondo y ganchos funcionan mejor y peor, con números.
+1) Qué temas, formatos, número de preguntas, tipo de fondo y ganchos funcionan mejor y peor, con números, y diferencias entre redes.
 2) Tres temas concretos para los siguientes videos, con el formato y el número de preguntas recomendados.
-3) Una prueba para la próxima semana que cambie una sola variable.`, 1500);
+3) En qué red conviene enfocarse ahora y por qué.
+4) Una prueba para la próxima semana que cambie una sola variable.`, 1800);
   } catch (e) { $('#mRes').textContent = 'Error: ' + e.message; }
 };
 
@@ -1237,7 +1524,9 @@ $('#btnProbarVoz').onclick = async () => {
    Google Sheets (Apps Script) y respaldo JSON
    ========================================================= */
 const CAMPOS_T = ['id', 'lote', 'creado', 'tema', 'formato', 'dificultad', 'pregunta', 'a', 'b', 'c', 'd', 'correcta', 'dato', 'confianza', 'comentarioIA', 'estado', 'notas'];
-const CAMPOS_L = ['id', 'creado', 'tema', 'formato', 'dificultad', 'gancho', 'descripcion', 'fraseIntermedia', 'fondoModo', 'estado', 'notas', 'duracion', 'videoTipo', 'fechaPub', 'vistas', 'likes', 'comentarios'];
+const CAMPOS_L = ['id', 'creado', 'tema', 'formato', 'dificultad', 'gancho', 'fraseIntermedia', 'cierre', 'fondoModo', 'estado', 'notas', 'duracion', 'videoTipo', 'videoCodec',
+  'txt_tiktok', 'txt_youtube_titulo', 'txt_youtube', 'txt_instagram', 'txt_facebook',
+  ...REDES.flatMap(r => ['pub_' + r.k, 'vistas_' + r.k, 'likes_' + r.k, 'com_' + r.k])];
 const GAS = `const CAMPOS_T = ${JSON.stringify(CAMPOS_T)};
 const CAMPOS_L = ${JSON.stringify(CAMPOS_L)};
 
@@ -1261,7 +1550,7 @@ function escribir(nombre, campos, datos) {
 }
 
 function doGet() {
-  return salida({ trivias: leer('EstudioTrivias'), lotes: leer('EstudioVideos') });
+  return salida({ version: 3, trivias: leer('EstudioTrivias'), lotes: leer('EstudioVideos') });
 }
 
 function doPost(e) {
@@ -1270,7 +1559,7 @@ function doPost(e) {
   const lotes = Array.isArray(d) ? [] : (d.lotes || []);
   escribir('EstudioTrivias', CAMPOS_T, trivias);
   escribir('EstudioVideos', CAMPOS_L, lotes);
-  return salida({ ok: true, total: trivias.length, videos: lotes.length });
+  return salida({ ok: true, version: 3, total: trivias.length, videos: lotes.length });
 }
 
 function salida(o) {
@@ -1282,16 +1571,17 @@ $('#btnCopiarGas').onclick = async () => { await navigator.clipboard.writeText(G
 const soloCampos = (o, campos) => Object.fromEntries(campos.map(k => [k, o[k] ?? '']));
 const datosRespaldo = () => ({ trivias: trivias.map(t => soloCampos(t, CAMPOS_T)), lotes: lotes.map(l => soloCampos(l, CAMPOS_L)) });
 function cargarRespaldo(d) {
-  const limpiar = (o, campos) => Object.fromEntries(campos.map(k => [k, o[k] == null ? '' : String(o[k])]));
-  const ts = (Array.isArray(d) ? d : (d.trivias || [])).map(o => limpiar(o, CAMPOS_T));
-  const ls = (Array.isArray(d) ? [] : (d.lotes || [])).map(o => limpiar(o, CAMPOS_L));
-  return { ts, ls };
+  const limpiar = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v == null ? '' : String(v)]));
+  return {
+    ts: (Array.isArray(d) ? d : (d.trivias || [])).map(limpiar),
+    ls: (Array.isArray(d) ? [] : (d.lotes || [])).map(limpiar)
+  };
 }
 async function subirSheets(silencioso) {
   if (!cfg.sheetsUrl) throw new Error('Pega primero la URL de Apps Script.');
   const r = await fetch(cfg.sheetsUrl, { method: 'POST', body: JSON.stringify(datosRespaldo()) });
   const j = await r.json();
-  if (!silencioso) alert(`Se guardaron ${j.total} preguntas y ${j.videos ?? 0} videos en Google Sheets.` + (j.videos === undefined ? '\n\nTu Apps Script es la versión anterior: actualiza el código y crea una nueva versión de la implementación.' : ''));
+  if (!silencioso) alert(`Se guardaron ${j.total} preguntas y ${j.videos ?? 0} videos en Google Sheets.` + (j.version !== 3 ? '\n\nTu Apps Script es una versión anterior: copia el código nuevo de Ajustes y crea una nueva versión de la implementación.' : ''));
 }
 $('#btnSubir').onclick = () => subirSheets(false).catch(e => alert('Error: ' + e.message));
 $('#btnBajar').onclick = async () => {
@@ -1319,15 +1609,25 @@ $('#archivoImportar').onchange = async e => {
   e.target.value = '';
 };
 
-/* Convierte datos de la versión anterior (un video por pregunta) a lotes por tema */
+/* Adapta datos de versiones anteriores */
 function migrar() {
   trivias.forEach(t => {
     if (!t.lote) {
       const id = 'm-' + slug(t.tema) + '-' + slug(t.formato);
       t.lote = id;
-      if (!buscarL(id)) lotes.push(nuevoLote({ id, tema: t.tema, formato: t.formato, gancho: t.gancho || '¿Cuántas aciertas?', descripcion: t.descripcion || '' }));
+      if (!buscarL(id)) lotes.push(nuevoLote({ id, tema: t.tema, formato: t.formato, gancho: t.gancho || '¿Cuántas aciertas?', txt_tiktok: t.descripcion || '' }));
     }
     if (['video_listo', 'aprobado', 'publicado'].includes(t.estado)) t.estado = 'texto_aprobado';
+  });
+  lotes = lotes.map(l => {
+    const n = nuevoLote({});
+    const m = Object.assign({}, n, l);
+    if (l.cierre === undefined || l.cierre === '') m.cierre = cfg.cta;
+    if (l.descripcion && !m.txt_tiktok) m.txt_tiktok = l.descripcion;
+    if (l.fechaPub && !m.pub_tiktok) m.pub_tiktok = l.fechaPub;
+    if (l.vistas && !m.vistas_tiktok) { m.vistas_tiktok = l.vistas; m.likes_tiktok = l.likes || ''; m.com_tiktok = l.comentarios || ''; }
+    ['descripcion', 'fechaPub', 'vistas', 'likes', 'comentarios'].forEach(k => delete m[k]);
+    return m;
   });
 }
 
@@ -1339,6 +1639,7 @@ function migrar() {
     const v = cfg[el.dataset.cfg];
     if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
   });
+  document.querySelectorAll('[data-red]').forEach(el => { if (el.type === 'checkbox') el.checked = !!cfg.redes[el.dataset.red]; });
   $('#gTema').value = cfg.tema; $('#gFormato').value = cfg.formato;
   $('#gCantidad').value = cfg.cantidad; $('#gDificultad').value = cfg.dificultad;
   $('#voz').innerHTML = cfg.voiceId ? `<option value="${esc(cfg.voiceId)}">${esc(cfg.voiceName || 'Voz guardada')}</option>` : '<option value="">— pulsa “Cargar mis voces” —</option>';
@@ -1346,11 +1647,12 @@ function migrar() {
   lotes = (await idb.get('lotes')) || [];
   migrar();
   pintarTodo();
+  detectarMotor();
   await fuentesListas();
   const m = loteMuestra();
   const plan = construirPlan(m.lote, m.preguntas, duracionesSinVoz(m.lote, m.preguntas));
   const s = plan.segs.find(x => x.tipo === 'q');
-  dibujarFrame($('#lienzoEstilo').getContext('2d'), m.lote, m.preguntas.map(q => Object.assign({}, q, { tema: m.lote.tema })), plan, s.ini + s.T.D + 0.5, null);
+  dibujarFrame($('#lienzoEstilo').getContext('2d'), m.lote, m.preguntas, plan, s.ini + s.T.C + 1.5, null);
   if (!cfg.claudeKey || (cfg.conVoz && !cfg.elevenKey)) document.querySelector('nav button[data-tab="ajustes"]').click();
 })();
 </script>
